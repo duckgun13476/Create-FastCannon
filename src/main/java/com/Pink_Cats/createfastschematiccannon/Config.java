@@ -73,9 +73,9 @@ public class Config {
 
 
     private static final ModConfigSpec.BooleanValue ALLOW_GUNPOWDER_BLOCK = BUILDER
-            .comment("Whether allow gunpowder blocks to refuel(Experiment Warn:This may cause lag for cannon)")
-            .comment("是否允许使用其他模组的火药块(这可能导致蓝图炮占用提升)")
-            .define("gunpowder_blocks_compat", false);
+            .comment("Whether allow supported gunpowder bags to refuel the schematicannon")
+            .comment("是否允许已兼容的袋装火药为蓝图炮补充燃料")
+            .define("gunpowder_blocks_compat", true);
 
 
 

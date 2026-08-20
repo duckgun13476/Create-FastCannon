@@ -8,12 +8,13 @@ import com.simibubi.create.content.schematics.SchematicPrinter;
 import com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity;
 import com.simibubi.create.content.schematics.cannon.SchematicannonInventory;
 import com.simibubi.create.content.schematics.cannon.SchematicannonMenu;
-import com.simibubi.create.foundation.item.ItemHelper;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -37,9 +38,7 @@ import static com.Pink_Cats.createfastschematiccannon.Config.enable_gunpowder_bl
 import static com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity.MAX_ANCHOR_DISTANCE;
 import static com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity.NEIGHBOUR_CHECKING;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 
 @Mixin(value = SchematicannonBlockEntity.class,remap = false)
 public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity implements MenuProvider {
@@ -303,12 +302,9 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
     @Shadow public abstract int getShotsPerGunpowder();
     @Shadow public LinkedHashSet<IItemHandler> attachedInventories;
 
-    @Unique private static final List<String> createfastschematiccannon$charge;
-
-    static {
-        createfastschematiccannon$charge = new ArrayList<>();
-        createfastschematiccannon$charge.add("block.cratedelight.gunpowder_bag");
-    }
+    @Unique private static final ResourceLocation createfastschematiccannon$GUNPOWDER_BAG =
+            ResourceLocation.fromNamespaceAndPath("cratedelight", "gunpowder_bag");
+    @Unique private static final int createfastschematiccannon$GUNPOWDER_PER_BAG = 9;
 
     @Inject(method = "refillFuelIfPossible" ,at=@At("HEAD" ),cancellable = true,remap = false)
     protected void refillFuelIfPossible(CallbackInfo ci) {
@@ -339,41 +335,28 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
         else {
             boolean externalGunpowderFound = false;
             for (IItemHandler cap : attachedInventories) {
-                IItemHandler itemHandler = cap;
-                ItemStack cache = new ItemStack(Items.GUNPOWDER,0);
-                boolean HasCharged = false;
-                for (int i = 0; i < itemHandler.getSlots(); i++) {
-                    ItemStack stack = itemHandler.getStackInSlot(i);
-                    if (stack.getCount() > 0){
-                        String id = stack.getItem().getDescriptionId();
-                        if (createfastschematiccannon$charge.contains(id)){
-                            ItemStack extracted = itemHandler.extractItem(i, 1, false);
-                            if (!extracted.isEmpty()) {
-                                cache.setCount(9);
-                                HasCharged = true;
-                                break;
-                            }
+                for (int i = 0; i < cap.getSlots(); i++) {
+                    ItemStack stack = cap.getStackInSlot(i);
+                    if (stack.isEmpty())
+                        continue;
+
+                    if (BuiltInRegistries.ITEM.getKey(stack.getItem())
+                            .equals(createfastschematiccannon$GUNPOWDER_BAG)) {
+                        if (!cap.extractItem(i, 1, false).isEmpty()) {
+                            // One of the bag's nine charges refuels this cycle; retain the other eight.
+                            inventory.setStackInSlot(4, new ItemStack(Items.GUNPOWDER,
+                                    createfastschematiccannon$GUNPOWDER_PER_BAG - 1));
+                            externalGunpowderFound = true;
+                            break;
                         }
+                    } else if (inventory.isItemValid(4, stack)
+                            && !cap.extractItem(i, 1, false).isEmpty()) {
+                        externalGunpowderFound = true;
+                        break;
                     }
                 }
-
-                if (HasCharged) {
-                    ItemStack slot4Stack = inventory.getStackInSlot(4);
-                    if (slot4Stack.isEmpty()) {
-                        slot4Stack = cache.copy();
-                        inventory.setStackInSlot(4, slot4Stack);
-                    } else {
-                        slot4Stack.grow(cache.getCount());
-                        inventory.setStackInSlot(4, slot4Stack);
-                    }
-                }
-
-
-                if (ItemHelper.extract(itemHandler, stack -> inventory.isItemValid(4, stack), 1, false)
-                        .isEmpty())
-                    continue;
-                externalGunpowderFound = true;
-                break;
+                if (externalGunpowderFound)
+                    break;
             }
             if (!externalGunpowderFound) {
                 ci.cancel();
