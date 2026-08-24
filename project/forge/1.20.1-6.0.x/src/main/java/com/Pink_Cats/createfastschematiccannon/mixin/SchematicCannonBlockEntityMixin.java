@@ -72,6 +72,9 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
     @Inject(method = "tick" ,at=@At("HEAD" ),cancellable = true,remap = false)
     public void tick(CallbackInfo ci){
+        if (!Config.enable_CFC)
+            return;
+
         //if (createfastschematiccannon$MissingCount !=0){
 
         //}
