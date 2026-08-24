@@ -1,0 +1,15 @@
+import java.util.Properties
+
+def cfcPropertiesFile = project.file('gradle.properties')
+if (!cfcPropertiesFile.isFile()) {
+    throw new GradleException("Missing version properties for ${project.path}: ${cfcPropertiesFile}")
+}
+
+def cfcProperties = new Properties()
+cfcPropertiesFile.withInputStream { cfcProperties.load(it) }
+cfcProperties.each { key, value ->
+    def propertyName = key.toString()
+    if (!propertyName.startsWith('org.gradle.')) {
+        project.extensions.extraProperties.set(propertyName, value.toString())
+    }
+}
