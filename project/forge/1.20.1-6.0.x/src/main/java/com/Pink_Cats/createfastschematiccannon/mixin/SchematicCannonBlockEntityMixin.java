@@ -24,7 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.EmptyHandler;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -59,6 +58,8 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
     @Shadow public BlockPos previousTarget;
     @Shadow public int blocksToPlace;
     @Shadow public SchematicPrinter printer;
+    @Shadow public ItemStack missingItem;
+    @Shadow public boolean positionNotLoaded;
     @Shadow protected abstract void tickFlyingBlocks();
     @Shadow protected abstract void tickPaperPrinter();
     @Shadow public boolean sendUpdate;
@@ -110,13 +111,17 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
                 // Update Fuel and Paper
                 tickPaperPrinter();
-                refillFuelIfPossible();
+                createfastschematiccannon$stopBatchIfNoProgress();
+                if (!createfastschematiccannon$MissingTick) {
+                    refillFuelIfPossible();
 
-                // Update Printer
-                skipsLeft = 1000;
-                blockSkipped = true;
-                while (blockSkipped && skipsLeft-- > 0) {
-                    tickPrinter();
+                    // Update Printer
+                    skipsLeft = 1000;
+                    blockSkipped = true;
+                    while (blockSkipped && skipsLeft-- > 0) {
+                        tickPrinter();
+                    }
+                    createfastschematiccannon$stopBatchIfNoProgress();
                 }
 
                 schematicProgress = 0;
@@ -220,35 +225,14 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
     @Shadow public abstract void updateChecklist();
 
-    @Inject(
-            method = "tickPrinter",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/simibubi/create/content/schematics/cannon/SchematicannonBlockEntity;refillFuelIfPossible()V",
-                    shift =  At.Shift.AFTER
-            ),
-            remap = false
-    )
-    protected void activateTickDelay(CallbackInfo info) {
-        if (remainingFuel <= 0) {
+    @Unique
+    private void createfastschematiccannon$stopBatchIfNoProgress() {
+        if (state == SchematicannonBlockEntity.State.STOPPED
+                || positionNotLoaded
+                || missingItem != null
+                || (!hasCreativeCrate && remainingFuel <= 0 && "noGunpowder".equals(statusMsg))) {
             createfastschematiccannon$MissingTick = true;
         }
-    }
-
-
-    @Inject(
-            method = "tickPrinter",
-            at = @At(
-                    value = "FIELD",
-                    target = "Lcom/simibubi/create/content/schematics/cannon/SchematicannonBlockEntity;statusMsg:Ljava/lang/String;",
-                    shift =  At.Shift.AFTER,
-                    opcode = Opcodes.PUTFIELD,
-                    ordinal = 5
-            ),
-            remap = false
-    )
-    protected void injectTickPrinterFuelCheck(CallbackInfo info) {
-        createfastschematiccannon$MissingTick = true;
     }
 
 
