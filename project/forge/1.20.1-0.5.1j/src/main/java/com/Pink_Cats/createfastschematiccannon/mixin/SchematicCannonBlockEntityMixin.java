@@ -100,7 +100,7 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
                 // Update Fuel and Paper
                 tickPaperPrinter();
-                createfastschematiccannon$stopBatchIfNoProgress();
+                createfastschematiccannon$stopBatchAfterPaper();
                 if (!createfastschematiccannon$MissingTick) {
                     refillFuelIfPossible();
 
@@ -208,6 +208,17 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
 
     @Shadow public abstract void updateChecklist();
+
+    @Unique
+    private void createfastschematiccannon$stopBatchAfterPaper() {
+        // A completed/invalid paper stage is terminal. The other unavailable
+        // states must reach tickPrinter once after the lazy backoff expires so
+        // Create can observe newly loaded chunks, replenished inventories, or
+        // fuel before this virtual batch is put back to sleep.
+        if (state == SchematicannonBlockEntity.State.STOPPED) {
+            createfastschematiccannon$MissingTick = true;
+        }
+    }
 
 
     @Unique
@@ -349,6 +360,13 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
                 break;
             }
             if (!externalGunpowderFound) {
+                // Mirror Create's tickPrinter outcome when refuelling fails. This
+                // injection runs before tickPrinter in CFC's virtual batch, so a
+                // bare cancellation would otherwise leave the cannon RUNNING and
+                // prevent the no-progress boundary from becoming active.
+                state = SchematicannonBlockEntity.State.PAUSED;
+                statusMsg = "noGunpowder";
+                sendUpdate = true;
                 ci.cancel();
                 return;
             }
