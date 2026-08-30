@@ -1,3 +1,7 @@
+#### V2.6.1-beta
+1. Complete the four-version no-progress boundary baseline: unavailable cannon states stop the current accelerated batch without consuming or duplicating material.
+2. Restore lazy recovery when fuel, material, or target availability returns.
+
 #### V1.4.1
 1. Fix historic problem from old code.
 
