@@ -1,0 +1,114 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+def cfcMinecraftVersionIds = [
+        '1.19.2': 9366,
+        '1.20.1': 9990,
+        '1.21.1': 11779
+]
+def cfcForgeId = 7498
+def cfcNeoForgeId = 10150
+def cfcClientId = 9638
+def cfcServerId = 9639
+
+def cfcPropertiesFile = file('api.properties')
+def cfcProperties = new Properties()
+cfcPropertiesFile.withInputStream { cfcProperties.load(it) }
+def cfcToken = cfcProperties.getProperty('CF_TOKEN')?.trim()
+if (cfcToken == null || cfcToken.isEmpty()) {
+    throw new GradleException("CF_TOKEN is required to publish ${project.path} to CurseForge")
+}
+
+def cfcVersionId = cfcMinecraftVersionIds[minecraft_version.toString()]
+if (cfcVersionId == null) {
+    throw new GradleException("Unsupported CurseForge Minecraft version for ${project.path}: ${minecraft_version}")
+}
+
+def cfcNeoForgeTarget = project.path.contains('neoforge')
+def cfcArtifactTask = cfcNeoForgeTarget ? 'jar' : 'reobfJar'
+def cfcVersionParts = mod_version.toString().split('-')
+def cfcDisplayName = cfcNeoForgeTarget
+        ? "${display_name}_v${cfcVersionParts[0]}_neoforge"
+        : "${display_name}_v${cfcVersionParts[0]}_for_Create_v${cfcVersionParts[1]}"
+def cfcGameVersions = [cfcVersionId, cfcClientId, cfcServerId]
+if (cfcNeoForgeTarget) {
+    cfcGameVersions.add(cfcNeoForgeId)
+} else {
+    // Preserve the existing CFC release metadata: Forge artifacts support both loader tags.
+    cfcGameVersions.add(cfcForgeId)
+    cfcGameVersions.add(cfcNeoForgeId)
+}
+
+def cfcArtifactFile = {
+    def archiveFile = tasks.named(cfcArtifactTask).get().archiveFile.get().asFile
+    if (!archiveFile.isFile() || archiveFile.length() == 0L) {
+        throw new GradleException("CurseForge artifact is missing or empty: ${archiveFile}")
+    }
+    archiveFile
+}
+def cfcMetadata = {
+    [
+            changelog    : rootProject.file('update/changelog.md').text.split('\\n\\n\\n')[0],
+            changelogType: 'markdown',
+            displayName  : cfcDisplayName,
+            releaseType  : publish_version.toString(),
+            gameVersions : cfcGameVersions,
+            relations    : [projects: [
+                    [slug: 'create', type: 'requiredDependency'],
+                    [slug: 'jei', type: 'optionalDependency'],
+                    [slug: 'observable', type: 'optionalDependency']
+            ]]
+    ]
+}
+def cfcWriteTextPart = { output, boundary, name, value ->
+    output.write(("--${boundary}\\r\\nContent-Disposition: form-data; name=\"${name}\"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n${value}\\r\\n").getBytes('UTF-8'))
+}
+def cfcWriteFilePart = { output, boundary, artifact ->
+    output.write(("--${boundary}\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"${artifact.name}\"\\r\\nContent-Type: application/java-archive\\r\\n\\r\\n").getBytes('UTF-8'))
+    artifact.withInputStream { input -> input.transferTo(output) }
+    output.write('\\r\\n'.getBytes('UTF-8'))
+}
+
+tasks.register('publishCurseForge') {
+    dependsOn cfcArtifactTask
+    group = 'Publishing'
+    description = 'Uploads the configured CFC artifact through the CurseForge multipart API.'
+    doLast {
+        def artifact = cfcArtifactFile()
+        def metadata = cfcMetadata()
+        if (project.findProperty('cfc_publish_dry_run')?.toString()?.toBoolean()) {
+            println "CurseForge dry run for ${project.path}: artifact=${artifact.name} (${artifact.length()} bytes), metadata=${JsonOutput.toJson(metadata)}"
+            return
+        }
+        def boundary = "----CreateFastSchematicCannon${UUID.randomUUID().toString().replace('-', '')}"
+        def endpoint = (project.findProperty('cfc_publish_curseforge_upload_endpoint')?.toString()?.trim() ?: 'https://minecraft.curseforge.com').replaceFirst('/+$', '')
+        def uploadUrl = "${endpoint}/api/projects/${curseforge_id}/upload-file"
+        HttpURLConnection connection = (HttpURLConnection) URI.create(uploadUrl).toURL().openConnection()
+        connection.requestMethod = 'POST'
+        connection.doOutput = true
+        connection.connectTimeout = 30000
+        connection.readTimeout = 180000
+        connection.setRequestProperty('Accept', 'application/json')
+        connection.setRequestProperty('User-Agent', 'CreateFastSchematicCannon-publisher')
+        connection.setRequestProperty('X-Api-Token', cfcToken)
+            connection.setRequestProperty('Content-Type', "multipart/form-data; boundary=${boundary}")
+        try {
+            connection.outputStream.withCloseable { output ->
+                cfcWriteTextPart(output, boundary, 'metadata', JsonOutput.toJson(metadata))
+                cfcWriteFilePart(output, boundary, artifact)
+                output.write(("--${boundary}--\\r\\n").getBytes('UTF-8'))
+            }
+            int responseCode = connection.responseCode
+            def stream = responseCode >= 400 ? connection.errorStream : connection.inputStream
+            def body = stream == null ? '' : stream.getText('UTF-8')
+            if (responseCode < 200 || responseCode >= 300) {
+                def summary = body.replaceAll(/\s+/, ' ').take(1000)
+                throw new GradleException("CurseForge upload failed for ${project.path}: POST ${uploadUrl} returned HTTP ${responseCode}${summary.isEmpty() ? '' : " (${summary})"}")
+            }
+            def response = body.trim().isEmpty() ? [:] : new JsonSlurper().parseText(body)
+            println "Uploaded CurseForge target for ${project.path}${response instanceof Map && response.id != null ? ": file ${response.id}" : ''}"
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
