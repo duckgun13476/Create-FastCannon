@@ -316,6 +316,7 @@ tasks.register('publishCurseForge', TaskPublishCurseForge) {
 
     var cfToken = properties.getProperty("CF_TOKEN")
     apiToken = cfToken
+    apiEndpoint = "https://minecraft.curseforge.com"
     def versionParts = mod_version.split("-")
 
     def mainFile = upload(curseforge_id, new File(
