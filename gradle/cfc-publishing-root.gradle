@@ -1,0 +1,23 @@
+def cfcPublishableProjectPaths = [':forge-1.19.2-0.5.1i', ':forge-1.20.1-0.5.1j', ':forge-1.20.1-6.0.x', ':neoforge-1.21.1-6.0.x']
+
+gradle.projectsEvaluated {
+    Task previous = null
+    cfcPublishableProjectPaths.collect { rootProject.project(it) }.each { target ->
+        Task task = target.tasks.findByName('publishAll')
+        if (task != null && previous != null) task.mustRunAfter(previous)
+        if (task != null) previous = task
+    }
+}
+
+tasks.register('publishAllVersions') {
+    group = 'Publishing'
+    description = 'Publishes all supported CFC variants to CurseForge and Modrinth.'
+    dependsOn 'packageAllVersions'
+    dependsOn cfcPublishableProjectPaths.collect { "${it}:publishAll" }
+}
+
+tasks.register('checkPublishRemoteStatusAllVersions') {
+    group = 'Publishing'
+    description = 'Checks all CFC publication targets before upload.'
+    dependsOn cfcPublishableProjectPaths.collect { "${it}:checkPublishRemoteStatus" }
+}

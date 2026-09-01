@@ -1,5 +1,7 @@
 import java.util.jar.JarFile
 
+apply from: rootProject.file('gradle/cfc-publishing-root.gradle')
+
 def cfcTargetProjectPaths = [
         ':forge-1.19.2-0.5.1i',
         ':forge-1.20.1-0.5.1j',

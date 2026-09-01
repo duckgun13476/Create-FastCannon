@@ -212,15 +212,9 @@ jar {
 
 
 
-tasks.register('publishAll') {
-    dependsOn 'publishCurseForge'
-    dependsOn 'publishMods'
-    group = 'Publishing'
-}
-
 
 if (file('api.properties').isFile()) {
-apply from: rootProject.file('gradle/cfc-curseforge-publishing.gradle')
+apply from: rootProject.file('gradle/cfc-publishing.gradle')
 
 
 
