@@ -531,16 +531,16 @@ ext.cfcReadCurseForgeUploadMetadata = {
     ]
 }
 
-ext.cfcWriteMultipartTextPart = { OutputStream output, String cfcundary, String name, String content, String contentType ->
-    output.write("--${cfcundary}\r\n".getBytes('UTF-8'))
+ext.cfcWriteMultipartTextPart = { OutputStream output, String boundary, String name, String content, String contentType ->
+    output.write("--${boundary}\r\n".getBytes('UTF-8'))
     output.write("Content-Disposition: form-data; name=\"${name}\"\r\n".getBytes('UTF-8'))
     output.write("Content-Type: ${contentType}\r\n\r\n".getBytes('UTF-8'))
     output.write(content.getBytes('UTF-8'))
     output.write("\r\n".getBytes('UTF-8'))
 }
 
-ext.cfcWriteMultipartFilePart = { OutputStream output, String cfcundary, String name, File file ->
-    output.write("--${cfcundary}\r\n".getBytes('UTF-8'))
+ext.cfcWriteMultipartFilePart = { OutputStream output, String boundary, String name, File file ->
+    output.write("--${boundary}\r\n".getBytes('UTF-8'))
     output.write("Content-Disposition: form-data; name=\"${name}\"; filename=\"${file.name}\"\r\n".getBytes('UTF-8'))
     output.write("Content-Type: application/java-archive\r\n\r\n".getBytes('UTF-8'))
     file.withInputStream { InputStream input ->
@@ -562,7 +562,7 @@ ext.cfcUploadCurseForgeFile = {
     File artifactFile = cfcVerifyPublishArtifactFile()
     String endpoint = cfcReadCurseForgeUploadEndpoint()
     String uploadUrl = "${endpoint}/api/projects/${cfcUrlEncode(curseforge_id.toString())}/upload-file"
-    String cfcundary = "cfc-cf-${System.currentTimeMillis()}-${Math.abs(new Random().nextInt())}"
+    String boundary = "cfc-cf-${System.currentTimeMillis()}-${Math.abs(new Random().nextInt())}"
     HttpURLConnection connection = (HttpURLConnection) URI.create(uploadUrl).toURL().openConnection()
     connection.setRequestMethod('POST')
     connection.setConnectTimeout(cfcPublishHttpTimeoutMillis())
@@ -570,12 +570,12 @@ ext.cfcUploadCurseForgeFile = {
     connection.setDoOutput(true)
     connection.setRequestProperty('X-Api-Token', token.trim())
     connection.setRequestProperty('User-Agent', cfcPublishUserAgent())
-    connection.setRequestProperty('Content-Type', "multipart/form-data; cfcundary=${cfcundary}")
+    connection.setRequestProperty('Content-Type', "multipart/form-data; boundary=${boundary}")
 
     connection.outputStream.withCloseable { OutputStream output ->
-        cfcWriteMultipartTextPart(output, cfcundary, 'metadata', JsonOutput.toJson(cfcReadCurseForgeUploadMetadata()), 'application/json; charset=UTF-8')
-        cfcWriteMultipartFilePart(output, cfcundary, 'file', artifactFile)
-        output.write("--${cfcundary}--\r\n".getBytes('UTF-8'))
+        cfcWriteMultipartTextPart(output, boundary, 'metadata', JsonOutput.toJson(cfcReadCurseForgeUploadMetadata()), 'application/json; charset=UTF-8')
+        cfcWriteMultipartFilePart(output, boundary, 'file', artifactFile)
+        output.write("--${boundary}--\r\n".getBytes('UTF-8'))
     }
 
     int responseCode = connection.getResponseCode()
