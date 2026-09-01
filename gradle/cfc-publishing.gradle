@@ -108,7 +108,10 @@ ext.cfcReadPublishDisplaySuffix = {
 
 ext.cfcReadPublishVersionSuffix = {
     def configuredSuffix = project.findProperty('cfc_publish_version_suffix')?.toString()?.trim()
-    if (configuredSuffix != null && !configuredSuffix.isEmpty()) {
+    if (project.hasProperty('cfc_publish_version_suffix')) {
+        if (configuredSuffix == null || configuredSuffix.isEmpty()) {
+            return ''
+        }
         return configuredSuffix.startsWith('-') ? configuredSuffix : "-${configuredSuffix}"
     }
 
