@@ -61,12 +61,12 @@ def cfcMetadata = {
     ]
 }
 def cfcWriteTextPart = { output, boundary, name, value ->
-    output.write(("--${boundary}\\r\\nContent-Disposition: form-data; name=\"${name}\"\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n${value}\\r\\n").getBytes('UTF-8'))
+    output.write(("--${boundary}\r\nContent-Disposition: form-data; name=\"${name}\"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${value}\r\n").getBytes('UTF-8'))
 }
 def cfcWriteFilePart = { output, boundary, artifact ->
-    output.write(("--${boundary}\\r\\nContent-Disposition: form-data; name=\"file\"; filename=\"${artifact.name}\"\\r\\nContent-Type: application/java-archive\\r\\n\\r\\n").getBytes('UTF-8'))
+    output.write(("--${boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"${artifact.name}\"\r\nContent-Type: application/java-archive\r\n\r\n").getBytes('UTF-8'))
     artifact.withInputStream { input -> input.transferTo(output) }
-    output.write('\\r\\n'.getBytes('UTF-8'))
+    output.write('\r\n'.getBytes('UTF-8'))
 }
 
 tasks.register('publishCurseForge') {
@@ -96,7 +96,7 @@ tasks.register('publishCurseForge') {
             connection.outputStream.withCloseable { output ->
                 cfcWriteTextPart(output, boundary, 'metadata', JsonOutput.toJson(metadata))
                 cfcWriteFilePart(output, boundary, artifact)
-                output.write(("--${boundary}--\\r\\n").getBytes('UTF-8'))
+                output.write(("--${boundary}--\r\n").getBytes('UTF-8'))
             }
             int responseCode = connection.responseCode
             def stream = responseCode >= 400 ? connection.errorStream : connection.inputStream
