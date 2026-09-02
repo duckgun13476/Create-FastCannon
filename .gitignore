@@ -10,6 +10,7 @@ build/
 # Local publishing credentials; never commit these files.
 api.properties
 **/api.properties
+/update/publish-ledger.json
 
 # IDE and operating-system files
 .idea/
