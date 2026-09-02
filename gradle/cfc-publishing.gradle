@@ -123,6 +123,15 @@ ext.cfcReadPublishDisplayName = {
     return "${mod_name}_v${mod_version}_for_MC_${minecraft_version}${cfcReadPublishDisplaySuffix()}"
 }
 
+ext.cfcReadPublishModrinthDisplayName = {
+    def versionParts = mod_version.toString().split('-', 2)
+    String releaseVersion = versionParts[0]
+    String createVersion = versionParts.length > 1 ? versionParts[1] : cfcReadPublishLoaderId()
+    return cfcReadPublishLoaderId() == 'neoforge'
+            ? "${display_name}_v${releaseVersion}_neoforge"
+            : "${display_name}_v${releaseVersion}_for_Create_v${createVersion}"
+}
+
 ext.cfcReadPublishVersionId = {
     return "${minecraft_version}-${mod_version}${cfcReadPublishVersionSuffix()}"
 }
@@ -595,6 +604,7 @@ tasks.register('cfcPublishInfo') {
         println "Publish artifact path: ${cfcReadPublishArtifactFile().absolutePath}"
         println "version = \"${cfcReadPublishVersionId()}\"\n" +
                 "    displayName = \"${cfcReadPublishDisplayName()}\"\n" +
+                "    modrinthDisplayName = \"${cfcReadPublishModrinthDisplayName()}\"\n" +
                 "    releaseType = \"${cfcReadPublishVersionType()}\""
         def properties = cfcReadPublishingProperties()
         if (properties != null) {
@@ -732,7 +742,7 @@ publishMods {
     String publishVersionType = cfcReadPublishVersionType()
     type = publishVersionType == 'beta' ? BETA : publishVersionType == 'alpha' ? ALPHA : STABLE
     version = cfcReadPublishVersionId()
-    displayName = cfcReadPublishDisplayName()
+    displayName = cfcReadPublishModrinthDisplayName()
 
     cfcReadPublishModrinthLoaders().each { loaderName ->
         modLoaders.add(loaderName)
