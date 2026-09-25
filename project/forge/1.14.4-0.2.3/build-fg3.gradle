@@ -23,6 +23,7 @@ group = mod_group_id
 version = mod_version
 archivesBaseName = mod_id
 sourceCompatibility = targetCompatibility = '1.8'
+boolean cfcPackagedTest = project.hasProperty('cfcPackagedTest')
 
 configurations { createRemapSource }
 mixin {
@@ -42,9 +43,11 @@ minecraft {
     mappings channel: 'snapshot', version: '20200119-1.14.3'
     runs {
         client {
-            workingDirectory project.file('run')
+            workingDirectory project.file(cfcPackagedTest ? 'run/packaged' : 'run')
             property 'forge.logging.console.level', 'info'
-            mods { "${mod_id}" { source sourceSets.main } }
+            if (!cfcPackagedTest) {
+                mods { "${mod_id}" { source sourceSets.main } }
+            }
         }
         server {
             workingDirectory project.file('run/server')
@@ -106,4 +109,22 @@ jar {
     archiveName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
     manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
     finalizedBy 'reobfJar'
+}
+
+// The FG3 runClient classpath uses snapshot development names. A reobfuscated
+// production jar resolves inherited SmartTileEntity calls to SRG names there.
+// Keep a separate named test jar so the real mixin can be exercised in runClient.
+task devJar(type: Jar) {
+    classifier = 'dev'
+    from sourceSets.main.output
+    manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
+}
+
+if (cfcPackagedTest) {
+    task preparePackagedClient(type: Copy) {
+        dependsOn devJar
+        from devJar.archivePath
+        into project.file('run/packaged/mods')
+    }
+    tasks.matching { it.name == 'runClient' }.all { dependsOn preparePackagedClient }
 }
