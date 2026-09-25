@@ -24,6 +24,6 @@ side="BOTH"
 [[dependencies.createfastschematiccannon]]
 modId="create"
 mandatory=true
-versionRange="[0.2.3,0.3)"
+versionRange="[mc1.14-0.2.3]"
 ordering="NONE"
 side="BOTH"

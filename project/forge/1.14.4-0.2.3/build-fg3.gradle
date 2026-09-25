@@ -35,6 +35,7 @@ repositories {
     maven { url = 'https://maven.minecraftforge.net/' }
     maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
     maven { name = 'CurseMaven'; url = 'https://www.cursemaven.com' }
+    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
 }
 
 minecraft {
@@ -71,6 +72,8 @@ dependencies {
         createRemapSource "curse.maven:create-328085:${create_file_id}"
     }
     compileOnly 'org.spongepowered:mixin:0.8.4'
+    // Forge 28 has no bundled Mixin service; this boots it for the native runClient.
+    runtimeOnly 'maven.modrinth:6a16628x:hOGSWOX8'
     implementation files(remappedCreateJar)
     annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
 }
