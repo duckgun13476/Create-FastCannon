@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.Pink_Cats.createfastschematiccannon.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "createfastschematiccannon.refmap.json",
+  "mixins": ["SchematicannonTileEntityMixin"],
+  "injectors": {"defaultRequire": 1}
+}

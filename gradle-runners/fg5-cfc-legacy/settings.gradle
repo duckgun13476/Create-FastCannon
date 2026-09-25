@@ -1,0 +1,19 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven { url = uri('https://maven.minecraftforge.net/') }
+        maven { url = uri('https://repo.spongepowered.org/repository/maven-public') }
+    }
+}
+
+rootProject.name = 'CreateFastSchematicCannon-FG5'
+
+if (!gradle.startParameter.projectProperties.containsKey('cfcWrapperBootstrap')) {
+    include 'forge-1.15.2-0.3.1'
+    project(':forge-1.15.2-0.3.1').projectDir = file('../../project/forge/1.15.2-0.3.1')
+    project(':forge-1.15.2-0.3.1').buildFileName = 'build-fg5.gradle'
+    include 'forge-1.16.5-0.3.2g'
+    project(':forge-1.16.5-0.3.2g').projectDir = file('../../project/forge/1.16.5-0.3.2g')
+    project(':forge-1.16.5-0.3.2g').buildFileName = 'build-fg5.gradle'
+}

@@ -1,0 +1,46 @@
+package com.Pink_Cats.createfastschematiccannon;
+
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Mod.EventBusSubscriber(modid = Createfastschematiccannon.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+public class Config {
+    private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
+    private static final ForgeConfigSpec.BooleanValue ENABLE_CFC = BUILDER.define("EnableCannonSpeedUp", true);
+    private static final ForgeConfigSpec.IntValue SPEEDUP = BUILDER.defineInRange("SpeedupPerTick", 20, 1, 400);
+    private static final ForgeConfigSpec.IntValue LAZY_TICK = BUILDER.defineInRange("lazyTick", 5, 1, 200);
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLOCKS_UNBREAK = BUILDER
+            .defineList("blocks_unbreak", List.of("create:blaze_burner"), Config::validBlockId);
+    private static final ForgeConfigSpec.BooleanValue DEBUG = BUILDER.define("debug", true);
+    private static final ForgeConfigSpec.BooleanValue GUNPOWDER_BLOCKS = BUILDER.define("gunpowder_blocks_compat", false);
+
+    static final ForgeConfigSpec SPEC = BUILDER.build();
+    public static boolean enable_CFC = true;
+    public static int lazyTick = 5;
+    public static int SchematicSpeedupPerTick = 20;
+    public static Set<String> blocks_unbreak = new HashSet<>();
+    public static boolean enable_debug = true;
+    public static boolean enable_gunpowder_blocks_compat = false;
+
+    private static boolean validBlockId(Object value) {
+        return value instanceof String && ForgeRegistries.BLOCKS.containsKey(new ResourceLocation((String) value));
+    }
+
+    @SubscribeEvent
+    static void onConfig(final ModConfigEvent event) {
+        enable_CFC = ENABLE_CFC.get();
+        SchematicSpeedupPerTick = SPEEDUP.get();
+        lazyTick = LAZY_TICK.get();
+        blocks_unbreak = new HashSet<>(BLOCKS_UNBREAK.get());
+        enable_debug = DEBUG.get();
+        enable_gunpowder_blocks_compat = GUNPOWDER_BLOCKS.get();
+    }
+}

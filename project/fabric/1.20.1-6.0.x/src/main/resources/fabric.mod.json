@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "createfastschematiccannon",
+  "version": "${version}",
+  "name": "Create: Fast Schematic Cannon",
+  "description": "Accelerates Create's schematic cannon while preserving material accounting.",
+  "authors": ["Pink_Cats"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.Pink_Cats.createfastschematiccannon.Createfastschematiccannon"]
+  },
+  "mixins": ["createfastschematiccannon.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "minecraft": "${minecraft_version}",
+    "fabric-api": "*",
+    "create": "*"
+  }
+}

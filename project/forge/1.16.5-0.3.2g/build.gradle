@@ -1,0 +1,46 @@
+plugins {
+    id 'base'
+    id 'idea'
+    id 'net.darkhax.curseforgegradle' version '1.1.28'
+    id 'dev.ithundxr.silk' version '0.11.15'
+    id 'me.modmuss50.mod-publish-plugin' version '0.8.3'
+}
+
+apply from: rootProject.file('gradle/cfc-local-properties.gradle')
+
+group = mod_group_id
+version = mod_version
+ext.cfc_publish_artifact_relative_path = "build/libs/${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+
+File runner = rootProject.file('gradle-runners/fg5-cfc-legacy')
+File wrapper = new File(runner, System.getProperty('os.name').toLowerCase().contains('windows') ? 'gradlew.bat' : 'gradlew')
+if (!wrapper.isFile()) {
+    throw new GradleException("Missing CFC FG5 runner wrapper: ${wrapper}")
+}
+
+['compileJava', 'reobfJar', 'runClient', 'runServer'].each { taskName ->
+    tasks.register(taskName, Exec) {
+        group = taskName.startsWith('run') ? 'Development' : 'Build'
+        workingDir = runner
+        commandLine wrapper.absolutePath, '-g', new File(System.getProperty('user.home'), '.gradle').absolutePath,
+                ":forge-1.16.5-0.3.2g:${taskName}", '--console=plain', '--no-daemon'
+        if (taskName == 'reobfJar') {
+            inputs.files fileTree(project.file('src/main'))
+            inputs.file(project.file('build-fg5.gradle'))
+            outputs.file(project.file(cfc_publish_artifact_relative_path))
+        }
+    }
+}
+tasks.named('assemble') { dependsOn 'reobfJar' }
+
+if (rootProject.file('api.properties').isFile()) {
+    apply from: rootProject.file('gradle/cfc-publishing.gradle')
+} else {
+    tasks.register('publishCurseForge') {
+        group = 'Publishing'
+        doFirst { throw new GradleException('Missing publishing credentials') }
+    }
+    tasks.named('publishMods') {
+        doFirst { throw new GradleException('Missing publishing credentials') }
+    }
+}

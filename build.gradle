@@ -1,18 +1,38 @@
 import java.util.jar.JarFile
 
+plugins {
+    id 'fabric-loom' version '1.10.5' apply false
+}
+
 apply from: rootProject.file('gradle/cfc-publishing-root.gradle')
 
 def cfcTargetProjectPaths = [
+        ':forge-1.14.4-0.2.3',
+        ':forge-1.15.2-0.3.1',
+        ':forge-1.16.5-0.3.2g',
+        ':forge-1.17.1-0.4',
+        ':forge-1.18.2-0.5.1i',
         ':forge-1.19.2-0.5.1i',
         ':forge-1.20.1-0.5.1j',
         ':forge-1.20.1-6.0.x',
+        ':fabric-1.18.2-0.5.1i',
+        ':fabric-1.19.2-0.5.1i',
+        ':fabric-1.20.1-6.0.x',
         ':neoforge-1.21.1-6.0.x'
 ]
 
 def cfcPublishArtifactTasks = [
+        ':forge-1.14.4-0.2.3': 'reobfJar',
+        ':forge-1.15.2-0.3.1': 'reobfJar',
+        ':forge-1.16.5-0.3.2g': 'reobfJar',
+        ':forge-1.17.1-0.4': 'reobfJar',
+        ':forge-1.18.2-0.5.1i': 'reobfJar',
         ':forge-1.19.2-0.5.1i': 'reobfJar',
         ':forge-1.20.1-0.5.1j': 'reobfJar',
         ':forge-1.20.1-6.0.x': 'reobfJar',
+        ':fabric-1.18.2-0.5.1i': 'remapJar',
+        ':fabric-1.19.2-0.5.1i': 'remapJar',
+        ':fabric-1.20.1-6.0.x': 'remapJar',
         ':neoforge-1.21.1-6.0.x': 'jar'
 ]
 
@@ -36,7 +56,9 @@ tasks.register('verifyPublishArtifacts') {
         cfcTargetProjectPaths.each { targetPath ->
             def target = project(targetPath)
             def archiveTask = cfcPublishArtifactTasks.get(targetPath)
-            def archive = target.tasks.named(archiveTask).get().archiveFile.get().asFile
+            def archive = target.hasProperty('cfc_publish_artifact_relative_path')
+                    ? target.file(target.property('cfc_publish_artifact_relative_path').toString())
+                    : target.tasks.named(archiveTask).get().archiveFile.get().asFile
             if (!archive.isFile() || archive.length() == 0L) {
                 throw new GradleException("Missing publish artifact for ${targetPath}: ${archive}")
             }
@@ -44,8 +66,9 @@ tasks.register('verifyPublishArtifacts') {
                 if (jar.getEntry('META-INF/MANIFEST.MF') == null) {
                     throw new GradleException("Artifact has no manifest: ${archive}")
                 }
-                if (jar.getEntry('META-INF/mods.toml') == null && jar.getEntry('META-INF/neoforge.mods.toml') == null) {
-                    throw new GradleException("Artifact has no Forge or NeoForge mod metadata: ${archive}")
+                if (jar.getEntry('META-INF/mods.toml') == null && jar.getEntry('META-INF/neoforge.mods.toml') == null
+                        && jar.getEntry('fabric.mod.json') == null) {
+                    throw new GradleException("Artifact has no mod metadata: ${archive}")
                 }
             }
         }

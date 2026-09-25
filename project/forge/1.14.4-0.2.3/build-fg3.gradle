@@ -1,0 +1,106 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '3.+', changing: true
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+plugins { id 'java'; id 'idea' }
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+File cfcRoot = rootProject.projectDir.parentFile.parentFile
+def props = new Properties()
+file('gradle.properties').withInputStream { props.load(it) }
+props.each { key, value -> ext.set(key.toString(), value.toString()) }
+
+group = mod_group_id
+version = mod_version
+archivesBaseName = mod_id
+sourceCompatibility = targetCompatibility = '1.8'
+
+configurations { createRemapSource }
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    maven { name = 'CurseMaven'; url = 'https://www.cursemaven.com' }
+}
+
+minecraft {
+    mappings channel: 'snapshot', version: '20200119-1.14.3'
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run/server')
+            property 'forge.logging.console.level', 'info'
+            args '--nogui'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+    }
+}
+
+File remappedCreateJar = new File(buildDir, "remapped-libs/create-${create_file_id}-mcp.jar")
+File legacyCacheRoot = project.hasProperty('cfc_legacy_cache_root')
+        ? project.file(project.property('cfc_legacy_cache_root').toString())
+        : new File(System.getProperty('user.home'), '.gradle')
+File specialSourceJar = new File(legacyCacheRoot, 'caches/forge_gradle/maven_downloader/net/md-5/SpecialSource/1.11.0/SpecialSource-1.11.0-shaded.jar')
+File mappingsFile = new File(legacyCacheRoot, 'caches/forge_gradle/minecraft_user_repo/de/oceanlabs/mcp/mcp_config/1.14.4-20190829.143755/srg_to_snapshot_20200119-1.14.3.tsrg')
+File mappedForgeJar = new File(legacyCacheRoot, 'caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.14.4-28.2.3_mapped_snapshot_20200119-1.14.3/forge-1.14.4-28.2.3_mapped_snapshot_20200119-1.14.3.jar')
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    String explicitCreate = project.findProperty('cfc_legacy_create_114_raw_jar')?.toString()?.trim()
+    if (explicitCreate) {
+        createRemapSource files(project.file(explicitCreate))
+    } else {
+        createRemapSource "curse.maven:create-328085:${create_file_id}"
+    }
+    compileOnly 'org.spongepowered:mixin:0.8.4'
+    implementation files(remappedCreateJar)
+    annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
+}
+
+task remapCreateToMcp(type: Exec) {
+    inputs.files(configurations.createRemapSource)
+    inputs.file(mappingsFile)
+    outputs.file(remappedCreateJar)
+    doFirst {
+        if (!specialSourceJar.isFile() || !mappingsFile.isFile() || !mappedForgeJar.isFile()) {
+            throw new GradleException('Missing ForgeGradle 1.14 remapping prerequisite')
+        }
+        remappedCreateJar.parentFile.mkdirs()
+        commandLine System.getProperty('java.home') + File.separator + 'bin' + File.separator + 'java',
+                '-cp', "${specialSourceJar.absolutePath}${File.pathSeparator}${mappedForgeJar.absolutePath}",
+                'net.md_5.specialsource.SpecialSource', '--live', '--in-jar',
+                configurations.createRemapSource.singleFile.absolutePath,
+                '--out-jar', remappedCreateJar.absolutePath,
+                '--srg-in', mappingsFile.absolutePath
+    }
+}
+
+compileJava.dependsOn remapCreateToMcp
+tasks.matching { it.name in ['runClient', 'runServer', 'prepareRunClient', 'prepareRunServer'] }.all {
+    dependsOn remapCreateToMcp
+}
+compileJava.options.encoding = 'UTF-8'
+
+jar {
+    archiveName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
+    finalizedBy 'reobfJar'
+}

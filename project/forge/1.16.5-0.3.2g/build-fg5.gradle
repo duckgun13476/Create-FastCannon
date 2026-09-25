@@ -1,0 +1,74 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+plugins { id 'java'; id 'idea' }
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+File cfcRoot = rootProject.projectDir.parentFile.parentFile
+def propertiesFile = file('gradle.properties')
+def props = new Properties()
+propertiesFile.withInputStream { props.load(it) }
+props.each { key, value -> ext.set(key.toString(), value.toString()) }
+
+group = mod_group_id
+version = mod_version
+archivesBaseName = mod_id
+sourceCompatibility = JavaVersion.VERSION_16
+targetCompatibility = JavaVersion.VERSION_16
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.tterrag.com' }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+}
+
+minecraft {
+    mappings channel: 'snapshot', version: '20210309-1.16.5'
+    runs {
+        configureEach {
+            property 'forge.logging.markers', ''
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.debug.export', 'true'
+            property 'mixin.debug.verbose', 'true'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client { workingDirectory project.file('run') }
+        server { workingDirectory project.file('run/server'); arg '--nogui' }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation fg.deobf("curse.maven:create-328085:${create_file_id}")
+    implementation fg.deobf("curse.maven:flywheel-486392:${flywheel_file_id}")
+    annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
+}
+
+jar {
+    archiveFileName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
+    finalizedBy 'reobfJar'
+}

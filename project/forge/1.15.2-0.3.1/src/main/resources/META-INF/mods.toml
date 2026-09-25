@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[31,)"
+license="MIT"
+
+[[mods]]
+modId="createfastschematiccannon"
+version="2.6.1-0.3.1"
+displayName="Create: Fast Schematic Cannon"
+authors="Pink_Cats"
+description='''A mod to make schematic cannon faster and fix cannon delay from server.'''
+
+[[dependencies.createfastschematiccannon]]
+modId="forge"
+mandatory=true
+versionRange="[31,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.createfastschematiccannon]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.15.2,1.16)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.createfastschematiccannon]]
+modId="create"
+mandatory=true
+versionRange="[0.3.1,0.3.2)"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,88 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.74'
+    id 'net.darkhax.curseforgegradle' version '1.1.28'
+    id 'dev.ithundxr.silk' version '0.11.15'
+    id 'me.modmuss50.mod-publish-plugin' version '0.8.3'
+}
+
+apply from: rootProject.file('gradle/cfc-local-properties.gradle')
+apply from: './gradle/java.gradle'
+
+group = mod_group_id
+version = mod_version
+ext.cfc_publish_artifact_relative_path = "build/libs/${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+base.archivesName = mod_id
+
+mixin { config "${mod_id}.mixins.json" }
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.tterrag.com' }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
+    maven { url = 'https://jitpack.io' }
+}
+
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
+    validateAccessTransformers = false
+    parchment {
+        minecraftVersion = minecraft_version
+        mappingsVersion = parchment_version
+    }
+    mods { "${mod_id}" { sourceSet sourceSets.main } }
+    runs {
+        configureEach {
+            systemProperty 'forge.logging.markers', ''
+            systemProperty 'forge.logging.console.level', 'info'
+            jvmArgument '-XX:+IgnoreUnrecognizedVMOptions'
+            jvmArgument '-XX:+AllowEnhancedClassRedefinition'
+            systemProperty 'mixin.debug.export', 'true'
+            systemProperty 'mixin.debug.verbose', 'true'
+        }
+        client { client(); gameDirectory = project.file('run') }
+        server { server(); gameDirectory = project.file('run/server') }
+    }
+}
+
+// This 0.5.1i target deliberately compiles CFC's Forge 1.19 source against
+// its own Create API. Target-specific sources are introduced only when that
+// compilation identifies an actual API/semantic boundary.
+sourceSets.main.java { srcDir rootProject.file('project/forge/1.19.2-0.5.1i/src/main/java') }
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    implementation 'org.jetbrains:annotations:22.0.0'
+    modImplementation('curse.maven:create-328085:5797603')
+    modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
+    compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1'))
+}
+
+processResources {
+    def buildProps = project.properties.clone()
+    buildProps.put('file', [jarVersion: project.version])
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand buildProps }
+}
+
+jar {
+    archiveFileName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
+}
+reobfJar { archiveFileName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar" }
+
+if (file('api.properties').isFile()) {
+    apply from: rootProject.file('gradle/cfc-publishing.gradle')
+} else {
+    tasks.register('publishCurseForge') {
+        group = 'Publishing'
+        doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
+    }
+    tasks.named('publishMods') {
+        doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
+    }
+}

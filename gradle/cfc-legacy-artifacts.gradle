@@ -1,0 +1,29 @@
+/*
+ * Create's pre-0.5 Forge artifacts were never published with stable Maven
+ * metadata.  ForgeGradle has already remapped those jars in the local Gradle
+ * cache for the matching Minecraft mappings, so historical targets consume
+ * that mapped input directly.  A CI or another workstation may provide an
+ * explicit absolute path through the matching cfc_legacy_* property instead.
+ */
+ext.cfcLegacyMappedArtifact = { String propertyName, String cachePattern ->
+    def configured = project.findProperty(propertyName)?.toString()?.trim()
+    if (configured) {
+        File artifact = project.file(configured)
+        if (!artifact.isFile()) {
+            throw new GradleException("${propertyName} does not point to a file: ${artifact}")
+        }
+        return artifact
+    }
+
+    Set<File> candidates = fileTree(gradle.gradleUserHomeDir) {
+        include cachePattern
+        exclude '**/*-sources.jar'
+    }.files
+    if (candidates.size() != 1) {
+        throw new GradleException(
+                "Unable to resolve ${propertyName}. Expected exactly one mapped legacy artifact " +
+                        "under ${gradle.gradleUserHomeDir} matching ${cachePattern}; found ${candidates.size()}."
+        )
+    }
+    return candidates.first()
+}

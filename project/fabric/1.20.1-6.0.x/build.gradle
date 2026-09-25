@@ -1,0 +1,99 @@
+plugins {
+    id 'fabric-loom'
+    id 'maven-publish'
+    id 'net.darkhax.curseforgegradle' version '1.1.28'
+    id 'me.modmuss50.mod-publish-plugin' version '1.0.0'
+}
+
+group = mod_group_id
+version = mod_version
+ext.cfc_publish_artifact_task_name = 'remapJar'
+ext.cfc_publish_artifact_relative_path = "build/libs/${package_name}-${mod_version}-fabric-${minecraft_version}.jar"
+ext.cfc_publish_loader_id = 'fabric'
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
+        }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.parchmentmc.org/' }
+    maven { url = 'https://mvn.devos.one/releases/' }
+    maven { url = 'https://mvn.devos.one/snapshots/' }
+    maven { url = 'https://maven.createmod.net/' }
+    maven { url = 'https://maven.tterrag.com/' }
+    maven { url = 'https://maven.jamieswhiteshirt.com/libs-release/' }
+    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
+}
+
+dependencies {
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.layered {
+        officialMojangMappings()
+        parchment("org.parchmentmc.data:parchment-${minecraft_version}:${parchment_version}@zip")
+    }
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    modImplementation("maven.modrinth:create-fabric:${create_fabric_version}") {
+        exclude group: 'net.fabricmc.fabric-api'
+        exclude group: 'net.fabricmc', module: 'fabric-loader'
+    }
+    [
+            'accessors', 'base', 'brewing', 'client_events', 'entity', 'extensions',
+            'model_generators', 'models', 'networking', 'obj_loader', 'tags',
+            'tool_actions', 'transfer'
+    ].each { moduleName ->
+        modImplementation("io.github.fabricators_of_create.Porting-Lib:${moduleName}:${porting_lib_version}") {
+            exclude group: 'net.fabricmc.fabric-api'
+            exclude group: 'net.fabricmc', module: 'fabric-loader'
+        }
+    }
+    modImplementation("com.tterrag.registrate_fabric:Registrate:${registrate_fabric_version}") {
+        exclude group: 'io.github.fabricators_of_create.Porting-Lib'
+    }
+    modImplementation "dev.engine-room.flywheel:flywheel-fabric-${minecraft_version}:${flywheel_fabric_version}"
+    modImplementation "net.createmod.ponder:Ponder-Fabric-${minecraft_version}:${ponder_fabric_version}"
+    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forgeconfigapiport_fabric_version}"
+    implementation "com.electronwill.night-config:core:${night_config_version}"
+    implementation "com.electronwill.night-config:toml:${night_config_version}"
+    modImplementation "com.jamieswhiteshirt:reach-entity-attributes:${reach_entity_attributes_version}"
+    modImplementation "io.github.tropheusj:milk-lib:${milk_lib_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+loom {
+    runs {
+        client {
+            client()
+            runDir = 'run'
+        }
+        server {
+            server()
+            runDir = 'run/server'
+        }
+    }
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand version: project.version, minecraft_version: minecraft_version
+    }
+}
+jar {
+    manifest.attributes('MixinConfigs': 'createfastschematiccannon.mixins.json')
+}
+remapJar {
+    archiveFileName = "${package_name}-${mod_version}-fabric-${minecraft_version}.jar"
+}
+
+apply from: rootProject.file('gradle/cfc-publishing.gradle')
