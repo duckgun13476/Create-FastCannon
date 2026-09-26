@@ -1,4 +1,5 @@
 import java.util.jar.JarFile
+import groovy.json.JsonSlurper
 
 plugins {
     id 'fabric-loom' version '1.10.5' apply false
@@ -50,7 +51,7 @@ tasks.register('packageAllVersions') {
 
 tasks.register('verifyPublishArtifacts') {
     group = 'verification'
-    description = 'Verifies that every target produced a readable jar with mod metadata.'
+    description = 'Verifies every publish jar has current mod metadata and its declared mixin refmap.'
     dependsOn 'packageAllVersions'
     doLast {
         cfcTargetProjectPaths.each { targetPath ->
@@ -66,9 +67,29 @@ tasks.register('verifyPublishArtifacts') {
                 if (jar.getEntry('META-INF/MANIFEST.MF') == null) {
                     throw new GradleException("Artifact has no manifest: ${archive}")
                 }
-                if (jar.getEntry('META-INF/mods.toml') == null && jar.getEntry('META-INF/neoforge.mods.toml') == null
-                        && jar.getEntry('fabric.mod.json') == null) {
+                def metadataEntry = ['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'fabric.mod.json']
+                        .find { jar.getEntry(it) != null }
+                if (metadataEntry == null) {
                     throw new GradleException("Artifact has no mod metadata: ${archive}")
+                }
+                def metadata = jar.getInputStream(jar.getEntry(metadataEntry)).getText('UTF-8')
+                def embeddedVersion
+                if (metadataEntry == 'fabric.mod.json') {
+                    embeddedVersion = new JsonSlurper().parseText(metadata).version?.toString()
+                } else {
+                    def versionMatch = metadata =~ /(?m)^\s*version\s*=\s*"([^"]+)"/
+                    embeddedVersion = versionMatch.find() ? versionMatch.group(1) : null
+                }
+                def expectedVersion = target.property('mod_version').toString()
+                if (embeddedVersion != expectedVersion) {
+                    throw new GradleException("Artifact version mismatch for ${targetPath}: expected ${expectedVersion}, embedded ${embeddedVersion} in ${archive}")
+                }
+                def mixinConfigEntry = jar.getEntry('createfastschematiccannon.mixins.json')
+                if (mixinConfigEntry != null) {
+                    def mixinConfig = new JsonSlurper().parseText(jar.getInputStream(mixinConfigEntry).getText('UTF-8'))
+                    if (mixinConfig.refmap && jar.getEntry(mixinConfig.refmap.toString()) == null) {
+                        throw new GradleException("Artifact declares missing mixin refmap ${mixinConfig.refmap}: ${archive}")
+                    }
                 }
             }
         }

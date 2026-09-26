@@ -67,6 +67,16 @@ dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
 }
 
+processResources {
+    inputs.property 'mod_version', project.version.toString()
+    filesMatching('META-INF/mods.toml') {
+        expand mod_version: project.version.toString()
+    }
+}
+tasks.matching { it.name in ['runClient', 'runServer'] }.all {
+    dependsOn processResources
+}
+
 jar {
     archiveFileName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
     manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])

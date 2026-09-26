@@ -82,9 +82,15 @@ dependencies {
 }
 
 processResources {
+    inputs.property 'mod_version', project.version.toString()
+    inputs.property 'minecraft_version', minecraft_version.toString()
     def buildProps = project.properties.clone()
     buildProps.put('file', [jarVersion: project.version])
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand buildProps }
+}
+
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn tasks.named('processResources')
 }
 
 jar {

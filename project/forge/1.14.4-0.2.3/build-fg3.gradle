@@ -105,6 +105,16 @@ tasks.matching { it.name in ['runClient', 'runServer', 'prepareRunClient', 'prep
 }
 compileJava.options.encoding = 'UTF-8'
 
+processResources {
+    inputs.property 'mod_version', project.version.toString()
+    filesMatching('META-INF/mods.toml') {
+        expand mod_version: project.version.toString()
+    }
+}
+tasks.matching { it.name in ['runClient', 'runServer'] }.all {
+    dependsOn processResources
+}
+
 jar {
     archiveName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
     manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])

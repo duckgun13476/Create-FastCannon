@@ -134,7 +134,7 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
     @Shadow public boolean hasCreativeCrate;
     @Unique private boolean createfastschematiccannon$IsNotLoad = false;
 
-    @Inject(method = "initializePrinter", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "initializePrinter", at = @At("HEAD"), cancellable = true, remap = false)
     protected void initializePrinterInject(ItemStack blueprint, CallbackInfo ci) {
 
         if (blueprint.isEmpty())

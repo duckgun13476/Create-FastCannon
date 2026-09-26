@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="createfastschematiccannon"
-version="2.6.1-0.3.1"
+version="${mod_version}"
 displayName="Create: Fast Schematic Cannon"
 authors="Pink_Cats"
 description='''A mod to make schematic cannon faster and fix cannon delay from server.'''

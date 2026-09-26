@@ -32,7 +32,7 @@ idea {
 
 
 mixin {
-    //add sourceSets.main, "${mod_id}.refmap.json"
+    add sourceSets.main, "${mod_id}.refmap.json"
 
     config "${mod_id}.mixins.json"
 }
@@ -194,6 +194,7 @@ dependencies {
     modImplementation("curse.maven:create-328085:5838779")
     modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     //implementation 'com.google.code.gson:gson:2.8.9' // 更新版本
     //modImplementation(jarJar( group: 'com.moandjiezana.toml', name: 'toml4j', version: '0.7.2'))
@@ -230,6 +231,8 @@ dependencies {
 }
 
 processResources {
+    inputs.property 'mod_version', project.version.toString()
+    inputs.property 'minecraft_version', minecraft_version.toString()
     def buildProps = project.properties.clone()
 
     // Replaces FML's magic file.jarVersion string with the correct version at build time.
@@ -291,6 +294,10 @@ apply from: rootProject.file('gradle/cfc-publishing.gradle')
     tasks.named('publishMods') {
         doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
     }
+}
+
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn tasks.named('processResources')
 }
 
 String calculateGitHash() {

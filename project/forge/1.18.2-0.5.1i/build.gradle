@@ -15,7 +15,10 @@ version = mod_version
 ext.cfc_publish_artifact_relative_path = "build/libs/${package_name}-${mod_version}-forge-${minecraft_version}.jar"
 base.archivesName = mod_id
 
-mixin { config "${mod_id}.mixins.json" }
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
 
 repositories {
     maven { url = 'https://maven.createmod.net' }
@@ -61,12 +64,19 @@ dependencies {
     modImplementation('curse.maven:create-328085:5797603')
     modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1'))
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 processResources {
+    inputs.property 'mod_version', project.version.toString()
+    inputs.property 'minecraft_version', minecraft_version.toString()
     def buildProps = project.properties.clone()
     buildProps.put('file', [jarVersion: project.version])
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand buildProps }
+}
+
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn tasks.named('processResources')
 }
 
 jar {
