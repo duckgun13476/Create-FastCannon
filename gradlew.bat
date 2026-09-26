@@ -33,6 +33,11 @@ set APP_HOME=%DIRNAME%
 @rem Resolve any "." and ".." in APP_HOME to make it shorter.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
+@rem Fabric Loom cannot merge Minecraft JARs on this known network-backed Gradle cache.
+@rem Use the current user's standard local cache; Gradle downloads missing files online.
+@rem Other environments keep their configured Gradle home and normal online behavior.
+if /I "%GRADLE_USER_HOME%"=="V:\buildcache\Gradle" if defined USERPROFILE set "GRADLE_USER_HOME=%USERPROFILE%\.gradle"
+
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 
