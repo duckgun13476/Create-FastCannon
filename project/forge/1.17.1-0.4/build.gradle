@@ -93,6 +93,20 @@ jar {
     finalizedBy 'reobfJar'
 }
 
+// Keep a dedicated ForgeGradle 5 development launch for this historical target;
+// the ForgeGradle 6 task graph is not reliable for 1.17 runClient on this cache.
+tasks.register('runLegacyClient', Exec) {
+    group = 'Development'
+    File runner = rootProject.file('gradle-runners/fg5-cfc-legacy')
+    workingDir = runner
+    File wrapper = new File(runner, System.getProperty('os.name').toLowerCase().contains('windows') ? 'gradlew.bat' : 'gradlew')
+    List<String> args = [wrapper.absolutePath, '-g',
+            new File(System.getProperty('user.home'), '.gradle').absolutePath,
+            ':forge-1.17.1-0.4:runClient', '--console=plain', '--no-daemon']
+    if (gradle.startParameter.offline) args.add('--offline')
+    commandLine args
+}
+
 if (file('api.properties').isFile()) {
     apply from: rootProject.file('gradle/cfc-publishing.gradle')
 } else {

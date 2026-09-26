@@ -16,4 +16,7 @@ if (!gradle.startParameter.projectProperties.containsKey('cfcWrapperBootstrap'))
     include 'forge-1.16.5-0.3.2g'
     project(':forge-1.16.5-0.3.2g').projectDir = file('../../project/forge/1.16.5-0.3.2g')
     project(':forge-1.16.5-0.3.2g').buildFileName = 'build-fg5.gradle'
+    include 'forge-1.17.1-0.4'
+    project(':forge-1.17.1-0.4').projectDir = file('../../project/forge/1.17.1-0.4')
+    project(':forge-1.17.1-0.4').buildFileName = 'build-fg5.gradle'
 }

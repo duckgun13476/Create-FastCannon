@@ -1,0 +1,78 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.+', changing: true
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+plugins { id 'java'; id 'idea' }
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+File cfcRoot = rootProject.projectDir.parentFile.parentFile
+def props = new Properties()
+file('gradle.properties').withInputStream { props.load(it) }
+props.each { key, value -> ext.set(key.toString(), value.toString()) }
+
+group = mod_group_id
+version = mod_version
+archivesBaseName = mod_id
+sourceCompatibility = JavaVersion.VERSION_16
+targetCompatibility = JavaVersion.VERSION_16
+
+apply from: new File(cfcRoot, 'gradle/cfc-legacy-artifacts.gradle')
+
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://maven.createmod.net/' }
+    maven { url = 'https://maven.tterrag.com/' }
+}
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    runs {
+        configureEach {
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.debug.export', 'true'
+            property 'mixin.debug.verbose', 'true'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client { workingDirectory project.file('run') }
+        server { workingDirectory project.file('run/server'); arg '--nogui' }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation files(cfcLegacyMappedArtifact('cfc_legacy_create_117_jar',
+            'caches/forge_gradle/deobf_dependencies/com/simibubi/create/Create/mc1.17.1_v0.4+39_mapped_official_1.17.1/**/Create-mc1.17.1_v0.4+39_mapped_official_1.17.1.jar'))
+    implementation files(cfcLegacyMappedArtifact('cfc_legacy_flywheel_117_jar',
+            'caches/forge_gradle/deobf_dependencies/com/jozufozu/flywheel/Flywheel-Forge/1.17-0.3.0.24_mapped_official_1.17.1/**/Flywheel-Forge-1.17-0.3.0.24_mapped_official_1.17.1.jar'))
+    implementation files(cfcLegacyMappedArtifact('cfc_legacy_registrate_117_jar',
+            'caches/forge_gradle/deobf_dependencies/com/tterrag/registrate/Registrate/MC1.17.1-1.0.14_mapped_official_1.17.1/**/Registrate-MC1.17.1-1.0.14_mapped_official_1.17.1.jar'))
+    annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
+}
+
+processResources {
+    def buildProps = project.properties.clone()
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand buildProps }
+}
+
+jar {
+    archiveFileName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
+    finalizedBy 'reobfJar'
+}

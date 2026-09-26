@@ -1,10 +1,10 @@
 apply plugin: 'java'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+java.toolchain.languageVersion = JavaLanguageVersion.of(16)
 java.withSourcesJar()
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 17
+    options.release = 16
     options.compilerArgs = ['-Xdiags:verbose']
 }
