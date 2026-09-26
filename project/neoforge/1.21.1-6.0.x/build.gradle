@@ -21,6 +21,7 @@ group = "com.${mod_authors}.${mod_id}"
 version = "${minecraft_version}-${mod_version}"
 archivesBaseName = mod_id
 String gitHash = "${calculateGitHash() + (hasUnstaged() ? "-modified" : "")}"
+boolean cfcPackagedTest = providers.gradleProperty('cfcPackagedTest').map { it.toBoolean() }.getOrElse(false)
 
 repositories {
     mavenLocal()
@@ -44,6 +45,10 @@ neoForge {
     runs {
         client {
             client()
+
+            if (cfcPackagedTest) {
+                gameDirectory.set(project.layout.projectDirectory.dir('run/packaged'))
+            }
 
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -72,9 +77,11 @@ neoForge {
         }
     }
 
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
+    if (!cfcPackagedTest) {
+        mods {
+            "${mod_id}" {
+                sourceSet(sourceSets.main)
+            }
         }
     }
 }
@@ -222,6 +229,24 @@ apply from: rootProject.file('gradle/cfc-publishing.gradle')
     }
     tasks.named('publishMods') {
         doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
+    }
+}
+
+if (cfcPackagedTest) {
+    def packagedBridge = file('run/mods/mcp_tool_for_agent_client-neoforge-1.21.1-0.1.9.jar')
+    tasks.register('preparePackagedClient', Copy) {
+        dependsOn tasks.named('jar')
+        doFirst {
+            if (!packagedBridge.isFile()) {
+                throw new GradleException("Missing isolated test bridge: ${packagedBridge}")
+            }
+        }
+        from(tasks.named('jar').flatMap { it.archiveFile })
+        from(packagedBridge)
+        into file('run/packaged/mods')
+    }
+    tasks.named('runClient') {
+        dependsOn tasks.named('preparePackagedClient')
     }
 }
 
