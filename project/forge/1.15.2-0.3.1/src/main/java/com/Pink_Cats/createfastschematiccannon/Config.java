@@ -8,6 +8,7 @@ import net.minecraftforge.fml.config.ModConfig.ModConfigEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -18,7 +19,7 @@ public class Config {
     private static final ForgeConfigSpec.IntValue SPEEDUP = BUILDER.defineInRange("SpeedupPerTick", 20, 1, 400);
     private static final ForgeConfigSpec.IntValue LAZY_TICK = BUILDER.defineInRange("lazyTick", 5, 1, 200);
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLOCKS_UNBREAK = BUILDER
-            .defineList("blocks_unbreak", List.of("create:blaze_burner"), Config::validBlockId);
+            .defineList("blocks_unbreak", Collections.singletonList("create:blaze_burner"), Config::validBlockId);
     private static final ForgeConfigSpec.BooleanValue DEBUG = BUILDER.define("debug", true);
     private static final ForgeConfigSpec.BooleanValue GUNPOWDER_BLOCKS = BUILDER.define("gunpowder_blocks_compat", false);
 
