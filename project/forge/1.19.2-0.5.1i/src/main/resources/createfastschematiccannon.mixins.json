@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "priority": 1200 ,
   "package": "com.Pink_Cats.createfastschematiccannon.mixin",
-  "compatibilityLevel": "JAVA_8",
+  "compatibilityLevel": "JAVA_17",
   "refmap": "createfastschematiccannon.refmap.json",
   "mixins": [
     "SchematicCannonBlockEntityMixin",
