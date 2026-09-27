@@ -67,7 +67,7 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
     @Shadow public abstract double getFuelAddedByGunPowder();
     @Shadow public abstract void updateChecklist();
 
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"tick", "func_73660_a"}, at = @At("HEAD"), cancellable = true, remap = false)
     private void createfastschematiccannon$accelerateTick(CallbackInfo ci) {
         if (!Config.enable_CFC) {
             return;
