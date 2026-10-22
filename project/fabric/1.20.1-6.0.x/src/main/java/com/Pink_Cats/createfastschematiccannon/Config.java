@@ -22,6 +22,7 @@ public final class Config {
     public static boolean enable_CFC = true;
     public static int lazyTick = 5;
     public static int SchematicSpeedupPerTick = 20;
+    public static int maxCannonWorkMillisPerTick = 20;
     public static Set<String> blocks_unbreak = Set.of("create:blaze_burner");
     public static boolean enable_debug = true;
     public static boolean enable_gunpowder_blocks_compat = false;
@@ -31,6 +32,7 @@ public final class Config {
         Properties properties = new Properties();
         properties.setProperty("EnableCannonSpeedUp", "true");
         properties.setProperty("SpeedupPerTick", "20");
+        properties.setProperty("MaxCannonWorkMillisPerTick", "20");
         properties.setProperty("lazyTick", "5");
         properties.setProperty("blocks_unbreak", "create:blaze_burner");
         properties.setProperty("debug", "true");
@@ -52,6 +54,7 @@ public final class Config {
 
         enable_CFC = parseBoolean(properties, "EnableCannonSpeedUp");
         SchematicSpeedupPerTick = parseInt(properties, "SpeedupPerTick", 1, 400);
+        maxCannonWorkMillisPerTick = parseInt(properties, "MaxCannonWorkMillisPerTick", 1, 50);
         lazyTick = parseInt(properties, "lazyTick", 1, 200);
         blocks_unbreak = new HashSet<>(Arrays.asList(properties.getProperty("blocks_unbreak").split(",")));
         enable_debug = parseBoolean(properties, "debug");

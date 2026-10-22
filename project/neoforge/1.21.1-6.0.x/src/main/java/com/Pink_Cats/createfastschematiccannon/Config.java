@@ -44,6 +44,10 @@ public class Config {
 
             .defineInRange("SpeedupPerTick", 20, 1,400 );
 
+    public static final ModConfigSpec.IntValue MAX_TICK_WORK_MILLIS = BUILDER
+            .comment("Maximum accelerated cannon work per server tick, in milliseconds. One complete virtual tick may exceed this soft limit.")
+            .defineInRange("MaxCannonWorkMillisPerTick", 20, 1, 50);
+
     public static final ModConfigSpec.IntValue LAZY_TICK = BUILDER
             .comment("__________________________________________________________________________________________")
             .comment("")
@@ -84,6 +88,7 @@ public class Config {
     public static boolean enable_CFC;
     public static int lazyTick;
     public static int SchematicSpeedupPerTick;
+    public static int maxCannonWorkMillisPerTick;
     public static Set<String> blocks_unbreak; // 定义为 Set<String>
     public static boolean enable_debug;
     public static boolean enable_gunpowder_blocks_compat;
@@ -112,6 +117,7 @@ public class Config {
     private static void LoadPara() {
         enable_CFC = ENABLE_CFC.get();
         SchematicSpeedupPerTick = SCHEMATIC_SPEED_UP_PER_TICK.get();
+        maxCannonWorkMillisPerTick = MAX_TICK_WORK_MILLIS.get();
         lazyTick = LAZY_TICK.get();
         blocks_unbreak = new HashSet<>(BLACKS_STRING.get());
         enable_debug = DEBUG.get();

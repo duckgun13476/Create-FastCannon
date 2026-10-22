@@ -46,6 +46,11 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
 
     @Unique private boolean createfastschematiccannon$waitingForRecovery = true;
     @Unique private int createfastschematiccannon$backoffTicks;
+    @Unique private long createfastschematiccannon$previousTickStart;
+    @Unique private long createfastschematiccannon$previousGameTime = Long.MIN_VALUE;
+    @Unique private int createfastschematiccannon$slowTicks;
+    @Unique private int createfastschematiccannon$healthyTicks;
+    @Unique private boolean createfastschematiccannon$lagThrottled;
     @Unique private boolean createfastschematiccannon$targetOutsideRange;
 
     @Shadow public SchematicannonTileEntity.State state;
@@ -80,6 +85,11 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
             return;
         }
 
+        long batchStarted = System.nanoTime();
+        if (!world.isRemote) {
+            createfastschematiccannon$observeServerTick(batchStarted, world.getGameTime());
+        }
+
         if (createfastschematiccannon$waitingForRecovery) {
             if (++createfastschematiccannon$backoffTicks <= Config.lazyTick) {
                 ci.cancel();
@@ -90,7 +100,12 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
         }
 
         super.tick();
-        for (int print = 0; print < Config.SchematicSpeedupPerTick; print++) {
+        int maxVirtualTicks = createfastschematiccannon$lagThrottled ? 1 : Config.SchematicSpeedupPerTick;
+        long workBudgetNanos = Config.maxCannonWorkMillisPerTick * 1_000_000L;
+        for (int print = 0; print < maxVirtualTicks; print++) {
+            if (print > 0 && System.nanoTime() - batchStarted >= workBudgetNanos) {
+                break;
+            }
             if (state != SchematicannonTileEntity.State.STOPPED && neighbourCheckCooldown-- <= 0) {
                 neighbourCheckCooldown = NEIGHBOUR_CHECKING;
                 findInventories();
@@ -129,6 +144,37 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
             world.notifyBlockUpdate(pos, getBlockState(), getBlockState(), 6);
         }
         ci.cancel();
+    }
+
+    @Unique
+    private void createfastschematiccannon$observeServerTick(long now, long gameTime) {
+        if (createfastschematiccannon$previousGameTime == gameTime - 1
+                && createfastschematiccannon$previousTickStart != 0) {
+            long interval = now - createfastschematiccannon$previousTickStart;
+            if (interval >= 60_000_000L) {
+                createfastschematiccannon$slowTicks = Math.min(2, createfastschematiccannon$slowTicks + 1);
+                createfastschematiccannon$healthyTicks = 0;
+                if (createfastschematiccannon$slowTicks == 2) {
+                    createfastschematiccannon$lagThrottled = true;
+                }
+            } else if (interval <= 55_000_000L) {
+                createfastschematiccannon$slowTicks = 0;
+                if (createfastschematiccannon$lagThrottled
+                        && ++createfastschematiccannon$healthyTicks >= 20) {
+                    createfastschematiccannon$lagThrottled = false;
+                    createfastschematiccannon$healthyTicks = 0;
+                }
+            } else {
+                createfastschematiccannon$slowTicks = 0;
+                createfastschematiccannon$healthyTicks = 0;
+            }
+        } else {
+            createfastschematiccannon$slowTicks = 0;
+            createfastschematiccannon$healthyTicks = 0;
+            createfastschematiccannon$lagThrottled = false;
+        }
+        createfastschematiccannon$previousTickStart = now;
+        createfastschematiccannon$previousGameTime = gameTime;
     }
 
     @Unique

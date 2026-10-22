@@ -45,6 +45,11 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
     @Unique public boolean createfastschematiccannon$MissingTick =true;
     @Unique public int createfastschematiccannon$MissingCount = 0;
+    @Unique private long createfastschematiccannon$previousTickStart;
+    @Unique private long createfastschematiccannon$previousGameTime = Long.MIN_VALUE;
+    @Unique private int createfastschematiccannon$slowTicks;
+    @Unique private int createfastschematiccannon$healthyTicks;
+    @Unique private boolean createfastschematiccannon$lagThrottled;
 
     @Shadow public SchematicannonBlockEntity.State state;
     @Shadow public int neighbourCheckCooldown;
@@ -71,6 +76,11 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
         if (!Config.enable_CFC)
             return;
 
+        long batchStarted = System.nanoTime();
+        if (!level.isClientSide) {
+            createfastschematiccannon$observeServerTick(batchStarted, level.getGameTime());
+        }
+
         //if (createfastschematiccannon$MissingCount !=0){
 
         //}
@@ -88,7 +98,13 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
 
         }
         super.tick();
-        for (int x = 0; x < Config.SchematicSpeedupPerTick; x++) {
+        int maxVirtualTicks = createfastschematiccannon$lagThrottled ? 1 : Config.SchematicSpeedupPerTick;
+        long workBudgetNanos = Config.maxCannonWorkMillisPerTick * 1_000_000L;
+        for (int x = 0; x < maxVirtualTicks; x++) {
+            if (x > 0 && (createfastschematiccannon$MissingTick
+                    || System.nanoTime() - batchStarted >= workBudgetNanos)) {
+                break;
+            }
             if (!createfastschematiccannon$MissingTick){
 
                 if (state != SchematicannonBlockEntity.State.STOPPED && neighbourCheckCooldown-- <= 0) {
@@ -133,6 +149,37 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
         ci.cancel();
     }
 
+
+    @Unique
+    private void createfastschematiccannon$observeServerTick(long now, long gameTime) {
+        if (createfastschematiccannon$previousGameTime == gameTime - 1
+                && createfastschematiccannon$previousTickStart != 0) {
+            long interval = now - createfastschematiccannon$previousTickStart;
+            if (interval >= 60_000_000L) {
+                createfastschematiccannon$slowTicks = Math.min(2, createfastschematiccannon$slowTicks + 1);
+                createfastschematiccannon$healthyTicks = 0;
+                if (createfastschematiccannon$slowTicks == 2) {
+                    createfastschematiccannon$lagThrottled = true;
+                }
+            } else if (interval <= 55_000_000L) {
+                createfastschematiccannon$slowTicks = 0;
+                if (createfastschematiccannon$lagThrottled
+                        && ++createfastschematiccannon$healthyTicks >= 20) {
+                    createfastschematiccannon$lagThrottled = false;
+                    createfastschematiccannon$healthyTicks = 0;
+                }
+            } else {
+                createfastschematiccannon$slowTicks = 0;
+                createfastschematiccannon$healthyTicks = 0;
+            }
+        } else {
+            createfastschematiccannon$slowTicks = 0;
+            createfastschematiccannon$healthyTicks = 0;
+            createfastschematiccannon$lagThrottled = false;
+        }
+        createfastschematiccannon$previousTickStart = now;
+        createfastschematiccannon$previousGameTime = gameTime;
+    }
 
     @Shadow public SchematicannonInventory inventory;
     @Shadow public String statusMsg;
