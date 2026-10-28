@@ -12,3 +12,7 @@ This is the combined maintenance workspace for the supported Create Fast Schemat
 The first combined baseline preserves the imported runtime behavior. Version-specific Mixin and loader code stays under its target project; only code proven independent of the Minecraft/Create API may move into a shared module later.
 
 Use `gradlew.bat compileAllVersions` to compile all targets, `gradlew.bat packageAllVersions` to package them, and `gradlew.bat verifyPublishArtifacts` to validate the resulting jars.
+
+## Development build
+
+Use `build.cmd` on Windows or `build.sh` on Linux/macOS to package all maintained versions (`packageAllVersions`). For an owner-local Nexus cache, create `%USERPROFILE%\.gradle\nexus-build.properties` (or `$HOME/.gradle/nexus-build.properties`) with `baseUrl=https://nexus.example.org/repository`. Without this file the launcher uses the project's official repositories. A dependency transport failure may trigger one official-online retry; compilation errors and missing artifacts do not. Explicit `--offline` never retries online. Run tests, game clients, and publishing tasks through the native Gradle wrapper instead.
