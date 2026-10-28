@@ -498,6 +498,11 @@ ext.cfcReadCurseForgeUploadEndpoint = {
 ext.cfcReadCurseForgeUploadVersionIds = {
     // The legacy upload endpoint expects gameVersionId values, not Core API ids.
     Map<String, Long> minecraftVersionIds = [
+            '1.14.4': 7469L,
+            '1.15.2': 7722L,
+            '1.16.5': 8203L,
+            '1.17.1': 8516L,
+            '1.18.2': 9008L,
             '1.19.2': 9366L,
             '1.20.1': 9990L,
             '1.21.1': 11779L,

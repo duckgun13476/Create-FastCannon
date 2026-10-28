@@ -1,3 +1,8 @@
+#### V2.6.2-beta
+1. Add a per-cannon 20 ms default soft work budget between accelerated virtual ticks, with automatic slow-tick backoff and recovery. A single virtual tick may exceed the budget.
+2. Extend the combined build and release matrix to 12 maintained Forge, Fabric, and NeoForge targets while preserving the complete cannon tick and material-conservation behavior.
+3. Rebuild legacy Forge artifacts when version or target properties change, preventing stale embedded metadata from being reused.
+
 #### V2.6.1-beta
 1. Complete the four-version no-progress boundary baseline: unavailable cannon states stop the current accelerated batch without consuming or duplicating material.
 2. Restore lazy recovery when fuel, material, or target availability returns.

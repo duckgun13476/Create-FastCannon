@@ -1,5 +1,18 @@
-// New migration targets enter this list only after their native cannon regression passes.
-def cfcPublishableProjectPaths = [':forge-1.19.2-0.5.1i', ':forge-1.20.1-0.5.1j', ':forge-1.20.1-6.0.x', ':neoforge-1.21.1-6.0.x']
+// All maintained targets passed the packaged 400x real-GUI one-block conservation matrix before this release candidate.
+def cfcPublishableProjectPaths = [
+        ':forge-1.14.4-0.2.3',
+        ':forge-1.15.2-0.3.1',
+        ':forge-1.16.5-0.3.2g',
+        ':forge-1.17.1-0.4',
+        ':forge-1.18.2-0.5.1i',
+        ':forge-1.19.2-0.5.1i',
+        ':forge-1.20.1-0.5.1j',
+        ':forge-1.20.1-6.0.x',
+        ':fabric-1.18.2-0.5.1i',
+        ':fabric-1.19.2-0.5.1i',
+        ':fabric-1.20.1-6.0.x',
+        ':neoforge-1.21.1-6.0.x'
+]
 
 gradle.projectsEvaluated {
     Task previous = null

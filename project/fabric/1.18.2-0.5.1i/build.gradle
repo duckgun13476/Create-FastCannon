@@ -47,8 +47,14 @@ dependencies {
     modLocalRuntime("com.jozufozu.flywheel:flywheel-fabric-${minecraft_version}:${flywheel_fabric_version}") {
         transitive = false
     }
-    modRuntimeOnly "net.minecraftforge:forgeconfigapiport-fabric:${forgeconfigapiport_fabric_version}"
-    modRuntimeOnly "io.github.tropheusj:milk-lib:${milk_lib_version}"
+    modRuntimeOnly("net.minecraftforge:forgeconfigapiport-fabric:${forgeconfigapiport_fabric_version}") {
+        // Fabric API is declared above at a compatible newer version; avoid the old POM's duplicate runtime graph.
+        transitive = false
+    }
+    modRuntimeOnly("io.github.tropheusj:milk-lib:${milk_lib_version}") {
+        // Milk Lib already embeds dripstone-fluid-lib; the explicitly declared Fabric API supplies its required API.
+        transitive = false
+    }
     modRuntimeOnly "com.jamieswhiteshirt:reach-entity-attributes:${reach_entity_attributes_version}"
 }
 

@@ -25,6 +25,8 @@ if (!wrapper.isFile()) {
                 ":forge-1.14.4-0.2.3:${taskName}", '--console=plain', '--no-daemon'
         if (taskName == 'reobfJar') {
             inputs.files fileTree(project.file('src/main'))
+            inputs.file(project.file('gradle.properties'))
+            inputs.property('modVersion', project.version.toString())
             inputs.file(project.file('build-fg3.gradle'))
             outputs.file(project.file(cfc_publish_artifact_relative_path))
         }
