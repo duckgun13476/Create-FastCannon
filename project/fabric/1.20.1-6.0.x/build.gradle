@@ -64,6 +64,10 @@ dependencies {
     modImplementation "io.github.tropheusj:milk-lib:${milk_lib_version}"
 }
 
+sourceSets.main.java.srcDirs rootProject.file('shared/fabric/src/main/java'), file('src/compat/java')
+sourceSets.main.resources.srcDir rootProject.file('shared/fabric/src/main/resources')
+apply from: rootProject.file('gradle/cfc-fabric-config-tests.gradle')
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }

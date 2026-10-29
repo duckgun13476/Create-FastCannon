@@ -11,6 +11,14 @@ This is the combined maintenance workspace for the supported Create Fast Schemat
 
 The first combined baseline preserves the imported runtime behavior. Version-specific Mixin and loader code stays under its target project; only code proven independent of the Minecraft/Create API may move into a shared module later.
 
+## Fabric configuration and contribution credits
+
+Fabric uses `config/createfastschematiccannon-common.toml`, with live reload through Forge Config API Port. On the first launch without TOML, the seven existing settings are imported from `createfastschematiccannon.properties`; the old file is preserved. Once TOML exists it is authoritative. Invalid legacy values abort migration without creating a partial TOML.
+
+Live file reload follows Forge Config API Port/NightConfig's file-modification watcher. Editors that replace a file atomically can miss that event; save in place (or restart) if changes are not picked up. This does not change which file is authoritative.
+
+The Fabric TOML/reload integration and mod-icon hookup were adapted from the port contributed by [zjh252177 in issue #1](https://github.com/duckgun13476/Create-FastCannon/issues/1). The icon itself is the existing project artwork. The current cannon acceleration, conservation protections and adaptive soft budget are retained; the contributor's older cannon loop and local-only build scripts were not imported.
+
 Use `gradlew.bat compileAllVersions` to compile all targets, `gradlew.bat packageAllVersions` to package them, and `gradlew.bat verifyPublishArtifacts` to validate the resulting jars.
 
 ## Development build

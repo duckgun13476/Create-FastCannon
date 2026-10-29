@@ -75,7 +75,18 @@ tasks.register('verifyPublishArtifacts') {
                 def metadata = jar.getInputStream(jar.getEntry(metadataEntry)).getText('UTF-8')
                 def embeddedVersion
                 if (metadataEntry == 'fabric.mod.json') {
-                    embeddedVersion = new JsonSlurper().parseText(metadata).version?.toString()
+                    def fabricMetadata = new JsonSlurper().parseText(metadata)
+                    embeddedVersion = fabricMetadata.version?.toString()
+                    def iconPath = fabricMetadata.icon
+                    if (!(iconPath instanceof String) || jar.getEntry(iconPath) == null) {
+                        throw new GradleException("Fabric artifact declares no packaged icon: ${archive}")
+                    }
+                    jar.getInputStream(jar.getEntry(iconPath)).withCloseable { stream ->
+                        def image = javax.imageio.ImageIO.read(stream)
+                        if (image == null || image.width <= 0 || image.width != image.height) {
+                            throw new GradleException("Fabric artifact icon is not a valid square image: ${archive}")
+                        }
+                    }
                 } else {
                     def versionMatch = metadata =~ /(?m)^\s*version\s*=\s*"([^"]+)"/
                     embeddedVersion = versionMatch.find() ? versionMatch.group(1) : null

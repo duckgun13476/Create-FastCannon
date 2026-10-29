@@ -29,6 +29,9 @@ repositories {
 
 dependencies {
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    // Match Forge Config API Port's nested runtime libraries on the compilation/test classpath.
+    implementation 'com.electronwill.night-config:core:3.6.5'
+    implementation 'com.electronwill.night-config:toml:3.6.5'
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
         officialMojangMappings()
@@ -47,7 +50,7 @@ dependencies {
     modLocalRuntime("com.jozufozu.flywheel:flywheel-fabric-${minecraft_version}:${flywheel_fabric_version}") {
         transitive = false
     }
-    modRuntimeOnly("net.minecraftforge:forgeconfigapiport-fabric:${forgeconfigapiport_fabric_version}") {
+    modImplementation("net.minecraftforge:forgeconfigapiport-fabric:${forgeconfigapiport_fabric_version}") {
         // Fabric API is declared above at a compatible newer version; avoid the old POM's duplicate runtime graph.
         transitive = false
     }
@@ -61,6 +64,10 @@ dependencies {
 configurations.configureEach {
     resolutionStrategy.force("net.fabricmc:fabric-loader:${loader_version}")
 }
+
+sourceSets.main.java.srcDirs rootProject.file('shared/fabric/src/main/java'), file('src/compat/java')
+sourceSets.main.resources.srcDir rootProject.file('shared/fabric/src/main/resources')
+apply from: rootProject.file('gradle/cfc-fabric-config-tests.gradle')
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)

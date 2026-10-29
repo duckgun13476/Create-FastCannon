@@ -1,0 +1,14 @@
+sourceSets.test.java.srcDir rootProject.file('shared/fabric/src/test/java')
+
+tasks.register('verifyFabricConfig', JavaExec) {
+    group = 'verification'
+    description = 'Checks Fabric legacy migration and TOML config values without launching Minecraft.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.Pink_Cats.createfastschematiccannon.FabricConfigRegression'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    workingDir = layout.buildDirectory.dir('config-regression').get().asFile
+    doFirst { workingDir.mkdirs() }
+}
+tasks.named('check') { dependsOn tasks.named('verifyFabricConfig') }
+tasks.named('remapJar') { dependsOn tasks.named('verifyFabricConfig') }
