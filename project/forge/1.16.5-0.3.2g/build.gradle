@@ -1,6 +1,8 @@
 plugins {
-    id 'base'
+    id 'java'
     id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7-SNAPSHOT'
     id 'net.darkhax.curseforgegradle' version '1.1.28'
     id 'dev.ithundxr.silk' version '0.11.15'
     id 'me.modmuss50.mod-publish-plugin' version '0.8.3'
@@ -11,29 +13,72 @@ apply from: rootProject.file('gradle/cfc-local-properties.gradle')
 group = mod_group_id
 version = mod_version
 ext.cfc_publish_artifact_relative_path = "build/libs/${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+base.archivesName = mod_id
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
-File runner = rootProject.file('gradle-runners/fg5-cfc-legacy')
-File wrapper = new File(runner, System.getProperty('os.name').toLowerCase().contains('windows') ? 'gradlew.bat' : 'gradlew')
-if (!wrapper.isFile()) {
-    throw new GradleException("Missing CFC FG5 runner wrapper: ${wrapper}")
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
 }
 
-['compileJava', 'reobfJar', 'runClient', 'runServer'].each { taskName ->
-    tasks.register(taskName, Exec) {
-        group = taskName.startsWith('run') ? 'Development' : 'Build'
-        workingDir = runner
-        commandLine wrapper.absolutePath, '-g', new File(System.getProperty('user.home'), '.gradle').absolutePath,
-                ":forge-1.16.5-0.3.2g:${taskName}", '--console=plain', '--no-daemon'
-        if (taskName == 'reobfJar') {
-            inputs.files fileTree(project.file('src/main'))
-            inputs.file(project.file('gradle.properties'))
-            inputs.property('modVersion', project.version.toString())
-            inputs.file(project.file('build-fg5.gradle'))
-            outputs.file(project.file(cfc_publish_artifact_relative_path))
-        }
+repositories {
+    maven { url = uri('https://repo1.maven.org/maven2/') }
+    exclusiveContent {
+        forRepository { maven { url = uri('https://repo.spongepowered.org/repository/maven-public/') } }
+        filter { includeModule 'org.spongepowered', 'mixin' }
+    }
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.tterrag.com' }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://www.cursemaven.com'
+        content { includeGroup 'curse.maven' }
     }
 }
-tasks.named('assemble') { dependsOn 'reobfJar' }
+
+minecraft {
+    mappings channel: 'snapshot', version: '20210309-1.16.5'
+    runs {
+        configureEach {
+            property 'forge.logging.markers', ''
+            property 'forge.logging.console.level', 'info'
+            property 'mixin.debug.export', 'true'
+            property 'mixin.debug.verbose', 'true'
+            mods { "${mod_id}" { source sourceSets.main } }
+        }
+        client { workingDirectory project.file('run') }
+        server { workingDirectory project.file('run/server'); arg '--nogui' }
+    }
+}
+
+apply from: rootProject.file('gradle/cfc-forge-run-entrypoints.gradle')
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    implementation fg.deobf("curse.maven:create-328085:${create_file_id}")
+    implementation fg.deobf("curse.maven:flywheel-486392:${flywheel_file_id}")
+    annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
+}
+
+processResources {
+    inputs.property 'mod_version', project.version.toString()
+    filesMatching('META-INF/mods.toml') {
+        expand mod_version: project.version.toString()
+    }
+}
+tasks.matching { it.name in ['runClient', 'runServer'] }.all {
+    dependsOn processResources
+}
+
+jar {
+    archiveFileName = "${package_name}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest.attributes(['MixinConfigs': 'createfastschematiccannon.mixins.json'])
+    finalizedBy 'reobfJar'
+}
 
 if (rootProject.file('api.properties').isFile()) {
     apply from: rootProject.file('gradle/cfc-publishing.gradle')
