@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * Fabric TOML/reload integration inspired by zjh252177's contribution:
  * https://github.com/duckgun13476/Create-FastCannon/issues/1
- * Keep the current seven settings and migrate legacy properties before registration.
+ * Migrate legacy properties before registration.
  */
 public final class Config {
     private Config() {}
@@ -19,6 +19,7 @@ public final class Config {
     public static volatile int lazyTick = 5;
     public static volatile int SchematicSpeedupPerTick = 20;
     public static volatile int maxCannonWorkMillisPerTick = 20;
+    public static volatile boolean enableCannonTickProtection = true;
     public static volatile Set<String> blocks_unbreak = Set.of("create:blaze_burner");
     public static volatile boolean enable_debug = true;
     public static volatile boolean enable_gunpowder_blocks_compat = false;
@@ -33,6 +34,9 @@ public final class Config {
     private static final ForgeConfigSpec.IntValue BUDGET = BUILDER
             .comment("Soft per-cannon budget in milliseconds; one virtual tick is never interrupted. / 单炮软预算毫秒")
             .defineInRange("MaxCannonWorkMillisPerTick", 20, 1, 50);
+    private static final ForgeConfigSpec.BooleanValue TICK_PROTECTION = BUILDER
+            .comment("Enable the per-cannon work budget and slow-server-tick backoff. Does not affect material or fuel protections.")
+            .define("EnableCannonTickProtection", true);
     private static final ForgeConfigSpec.IntValue LAZY = BUILDER
             .comment("Retry interval while unable to print. / 无法打印时的重试间隔")
             .defineInRange("lazyTick", 5, 1, 200);
@@ -59,6 +63,7 @@ public final class Config {
         boolean enable = ENABLE.get();
         int speed = SPEED.get();
         int budget = BUDGET.get();
+        boolean tickProtection = TICK_PROTECTION.get();
         int lazy = LAZY.get();
         Set<String> protectedBlocks = Set.copyOf(PROTECTED.get());
         boolean debug = DEBUG.get();
@@ -66,6 +71,7 @@ public final class Config {
         enable_CFC = enable;
         SchematicSpeedupPerTick = speed;
         maxCannonWorkMillisPerTick = budget;
+        enableCannonTickProtection = tickProtection;
         lazyTick = lazy;
         blocks_unbreak = protectedBlocks;
         enable_debug = debug;

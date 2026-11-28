@@ -29,6 +29,7 @@ public final class LegacyConfigMigration {
                 + "EnableCannonSpeedUp = " + bool(properties, "EnableCannonSpeedUp", true) + "\n"
                 + "SpeedupPerTick = " + integer(properties, "SpeedupPerTick", 20, 1, 400) + "\n"
                 + "MaxCannonWorkMillisPerTick = " + integer(properties, "MaxCannonWorkMillisPerTick", 20, 1, 50) + "\n"
+                + "EnableCannonTickProtection = " + bool(properties, "EnableCannonTickProtection", true) + "\n"
                 + "lazyTick = " + integer(properties, "lazyTick", 5, 1, 200) + "\n"
                 + "blocks_unbreak = [" + Arrays.stream(properties.getProperty("blocks_unbreak", "create:blaze_burner").split(","))
                         .map(LegacyConfigMigration::quote).collect(Collectors.joining(", ")) + "]\n"

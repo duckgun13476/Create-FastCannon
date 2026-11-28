@@ -85,8 +85,12 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
             return;
         }
 
-        long batchStarted = System.nanoTime();
-        if (!level.isClientSide) {
+        boolean tickProtection = Config.enableCannonTickProtection;
+        long batchStarted = tickProtection ? System.nanoTime() : 0L;
+        if (!tickProtection) {
+            // Forget the old timing sample so a reload starts a fresh lag observation.
+            createfastschematiccannon$previousTickStart = 0L;
+        } else if (!level.isClientSide) {
             createfastschematiccannon$observeServerTick(batchStarted, level.getGameTime());
         }
 
@@ -100,10 +104,10 @@ public abstract class SchematicannonTileEntityMixin extends SmartTileEntity impl
         }
 
         super.tick();
-        int maxVirtualTicks = createfastschematiccannon$lagThrottled ? 1 : Config.SchematicSpeedupPerTick;
+        int maxVirtualTicks = tickProtection && createfastschematiccannon$lagThrottled ? 1 : Config.SchematicSpeedupPerTick;
         long workBudgetNanos = Config.maxCannonWorkMillisPerTick * 1_000_000L;
         for (int print = 0; print < maxVirtualTicks; print++) {
-            if (print > 0 && System.nanoTime() - batchStarted >= workBudgetNanos) {
+            if (print > 0 && tickProtection && System.nanoTime() - batchStarted >= workBudgetNanos) {
                 break;
             }
             if (state != SchematicannonTileEntity.State.STOPPED && neighbourCheckCooldown-- <= 0) {

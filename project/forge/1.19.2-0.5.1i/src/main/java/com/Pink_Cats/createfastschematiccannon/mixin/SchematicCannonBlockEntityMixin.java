@@ -73,8 +73,12 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
         if (!Config.enable_CFC)
             return;
 
-        long batchStarted = System.nanoTime();
-        if (!level.isClientSide) {
+        boolean tickProtection = Config.enableCannonTickProtection;
+        long batchStarted = tickProtection ? System.nanoTime() : 0L;
+        if (!tickProtection) {
+            // Forget the old timing sample so a reload starts a fresh lag observation.
+            createfastschematiccannon$previousTickStart = 0L;
+        } else if (!level.isClientSide) {
             createfastschematiccannon$observeServerTick(batchStarted, level.getGameTime());
         }
 
@@ -92,11 +96,11 @@ public abstract class SchematicCannonBlockEntityMixin extends SmartBlockEntity i
         }
 
         super.tick();
-        int maxVirtualTicks = createfastschematiccannon$lagThrottled ? 1 : Config.SchematicSpeedupPerTick;
+        int maxVirtualTicks = tickProtection && createfastschematiccannon$lagThrottled ? 1 : Config.SchematicSpeedupPerTick;
         long workBudgetNanos = Config.maxCannonWorkMillisPerTick * 1_000_000L;
         for (int x = 0; x < maxVirtualTicks; x++) {
             if (x > 0 && (createfastschematiccannon$MissingTick
-                    || System.nanoTime() - batchStarted >= workBudgetNanos)) {
+                    || (tickProtection && System.nanoTime() - batchStarted >= workBudgetNanos))) {
                 break;
             }
             if (!createfastschematiccannon$MissingTick){

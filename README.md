@@ -15,6 +15,8 @@ The first combined baseline preserves the imported runtime behavior. Version-spe
 
 Fabric uses `config/createfastschematiccannon-common.toml`, with live reload through Forge Config API Port. On the first launch without TOML, the seven existing settings are imported from `createfastschematiccannon.properties`; the old file is preserved. Once TOML exists it is authoritative. Invalid legacy values abort migration without creating a partial TOML.
 
+`EnableCannonTickProtection` defaults to `true` on all loaders. Set it to `false` to disable both the per-cannon work budget and slow-server-tick backoff while keeping acceleration, missing-material and fuel checks, and material conservation intact. The default budget is 20 ms per cannon, checked between complete virtual ticks. Disabling protection can make server ticks longer.
+
 Live file reload follows Forge Config API Port/NightConfig's file-modification watcher. Editors that replace a file atomically can miss that event; save in place (or restart) if changes are not picked up. This does not change which file is authoritative.
 
 The Fabric TOML/reload integration and mod-icon hookup were adapted from the port contributed by [zjh252177 in issue #1](https://github.com/duckgun13476/Create-FastCannon/issues/1). The icon itself is the existing project artwork. The current cannon acceleration, conservation protections and adaptive soft budget are retained; the contributor's older cannon loop and local-only build scripts were not imported.

@@ -45,6 +45,10 @@ public class Config {
 
             .defineInRange("SpeedupPerTick", 20, 1,400 );
 
+    private static final ForgeConfigSpec.BooleanValue TICK_PROTECTION = BUILDER
+            .comment("Enable the per-cannon work budget and slow-server-tick backoff. Does not affect material or fuel protections.")
+            .define("EnableCannonTickProtection", true);
+
     public static final ForgeConfigSpec.IntValue MAX_TICK_WORK_MILLIS = BUILDER
             .comment("Maximum accelerated cannon work per server tick, in milliseconds. One complete virtual tick may exceed this soft limit.")
             .defineInRange("MaxCannonWorkMillisPerTick", 20, 1, 50);
@@ -89,6 +93,7 @@ public class Config {
     public static boolean enable_CFC;
     public static int lazyTick;
     public static int SchematicSpeedupPerTick;
+    public static volatile boolean enableCannonTickProtection = true;
     public static int maxCannonWorkMillisPerTick;
     public static Set<String> blocks_unbreak; // 定义为 Set<String>
     public static boolean enable_debug;
@@ -116,6 +121,7 @@ public class Config {
         enable_CFC = ENABLE_CFC.get();
         SchematicSpeedupPerTick = SCHEMATIC_SPEED_UP_PER_TICK.get();
         maxCannonWorkMillisPerTick = MAX_TICK_WORK_MILLIS.get();
+        enableCannonTickProtection = TICK_PROTECTION.get();
         lazyTick = LAZY_TICK.get();
         blocks_unbreak = new HashSet<>(BLACKS_STRING.get());
         enable_debug = DEBUG.get();
