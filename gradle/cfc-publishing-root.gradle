@@ -32,6 +32,6 @@ tasks.register('publishAllVersions') {
 
 tasks.register('checkPublishRemoteStatusAllVersions') {
     group = 'Publishing'
-    description = 'Checks all CFC publication targets before upload.'
+    description = 'Checks the CurseForge upload ledger and Modrinth for all CFC targets.'
     dependsOn cfcPublishableProjectPaths.collect { "${it}:checkPublishRemoteStatus" }
 }

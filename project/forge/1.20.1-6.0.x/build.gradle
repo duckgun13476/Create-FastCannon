@@ -294,17 +294,7 @@ reobfJar {
 
 
 
-if (file('api.properties').isFile()) {
 apply from: rootProject.file('gradle/cfc-publishing.gradle')
-} else {
-    tasks.register('publishCurseForge') {
-        group = 'Publishing'
-        doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
-    }
-    tasks.named('publishMods') {
-        doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
-    }
-}
 
 tasks.matching { it.name == 'runClient' }.configureEach {
     dependsOn tasks.named('processResources')

@@ -76,14 +76,4 @@ jar {
     finalizedBy 'reobfJar'
 }
 
-if (rootProject.file('api.properties').isFile()) {
-    apply from: rootProject.file('gradle/cfc-publishing.gradle')
-} else {
-    tasks.register('publishCurseForge') {
-        group = 'Publishing'
-        doFirst { throw new GradleException('Missing publishing credentials') }
-    }
-    tasks.named('publishMods') {
-        doFirst { throw new GradleException('Missing publishing credentials') }
-    }
-}
+apply from: rootProject.file('gradle/cfc-publishing.gradle')

@@ -220,17 +220,7 @@ jar {
 
 
 
-if (file('api.properties').isFile()) {
 apply from: rootProject.file('gradle/cfc-publishing.gradle')
-} else {
-    tasks.register('publishCurseForge') {
-        group = 'Publishing'
-        doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
-    }
-    tasks.named('publishMods') {
-        doFirst { throw new GradleException("Missing publishing credentials: ${file('api.properties')}") }
-    }
-}
 
 if (cfcPackagedTest) {
     def packagedBridge = file('run/mods/mcp_tool_for_agent_client-neoforge-1.21.1-0.1.9.jar')

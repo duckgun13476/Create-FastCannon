@@ -21,14 +21,57 @@ def cfcResolvePublishingRepositoryRoot = {
 
 def cfcPublishingRepositoryRootDir = cfcResolvePublishingRepositoryRoot()
 
+def cfcVaultPublishingTasks = [
+        'publishallversions', 'publishall', 'allworkpublishall', 'publishcurseforge', 'publishmods', 'publishmodrinth',
+        'cfcpublishinfo', 'cfcpublishinfoalias', 'cfcallworkpublishinfo', 'checkpublishremotestatus',
+        'checkpublishremotestatusallversions', 'checkcurseforgepublishstatus', 'checkmodrinthpublishstatus'
+] as Set
+def cfcNeedsVault = gradle.startParameter.taskNames.any { task ->
+    def parts = task.tokenize(':')
+    !parts.isEmpty() && cfcVaultPublishingTasks.contains(parts.last().toLowerCase(Locale.ROOT))
+}
+
 ext.cfcReadPublishingProperties = {
-    def propertiesFile = new File(cfcPublishingRepositoryRootDir, 'api.properties')
-    if (!propertiesFile.exists()) {
+    if (!cfcNeedsVault) {
         return null
     }
 
     def properties = new Properties()
-    properties.load(new FileInputStream(propertiesFile))
+    if (cfcNeedsVault) {
+        if (gradle.startParameter.isConfigurationCacheRequested()) {
+            throw new GradleException('CFC publishing requires --no-configuration-cache to avoid persisting credentials')
+        }
+        def extras = rootProject.extensions.extraProperties
+        if (!extras.has('cfcVaultPublishingCredentials')) {
+            File reader = new File(cfcPublishingRepositoryRootDir, 'tools/cfc-vault-direct.py')
+            try {
+                def python = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? ['py', '-3', '-B'] : ['python3', '-B']
+                Process process = new ProcessBuilder(python + [reader.absolutePath])
+                        .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+                process.outputStream.close()
+                if (!process.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)) {
+                    process.destroyForcibly()
+                    throw new GradleException('CFC Vault credential retrieval timed out')
+                }
+                if (process.exitValue() != 0) {
+                    throw new GradleException('CFC Vault credential retrieval failed; check the local CFC AppRole and Vault access')
+                }
+                def data = new JsonSlurper().parseText(process.inputStream.getText('UTF-8'))
+                if (!(data instanceof Map) || !(data.cf instanceof String) || !data.cf.trim() ||
+                        !(data.mr instanceof String) || !data.mr.trim()) {
+                    throw new GradleException('CFC Vault credentials are missing or invalid')
+                }
+                extras.set('cfcVaultPublishingCredentials', [cf: data.cf, mr: data.mr])
+            } catch (GradleException e) {
+                throw e
+            } catch (Exception ignored) {
+                throw new GradleException('CFC Vault credential retrieval failed')
+            }
+        }
+        def credentials = extras.get('cfcVaultPublishingCredentials')
+        properties.setProperty('CF_TOKEN', credentials.cf)
+        properties.setProperty('MODRINTH_TOKEN', credentials.mr)
+    }
     return properties
 }
 
@@ -78,10 +121,6 @@ ext.cfcReadBooleanProperty = { String name, boolean defaultValue = false ->
 
 ext.cfcPublishRemoteCheckEnabled = {
     return !cfcReadBooleanProperty('cfc_publish_remote_check_disabled', false)
-}
-
-ext.cfcPublishCurseForgeRemoteCheckEnabled = {
-    return cfcPublishRemoteCheckEnabled() && !cfcReadBooleanProperty('cfc_publish_curseforge_remote_check_disabled', false)
 }
 
 ext.cfcPublishModrinthRemoteCheckEnabled = {
@@ -334,64 +373,6 @@ ext.cfcHttpGetJson = { String url, Map<String, String> headers = [:], boolean no
     return cfcdy.trim().isEmpty() ? null : new JsonSlurper().parseText(cfcdy)
 }
 
-ext.cfcReadCurseForgeApiKey = {
-    def properties = cfcReadPublishingProperties()
-    return properties?.getProperty('CF_CORE_API_KEY')
-            ?: properties?.getProperty('CF_API_KEY')
-            ?: properties?.getProperty('CURSEFORGE_API_KEY')
-            ?: properties?.getProperty('CF_TOKEN')
-}
-
-ext.cfcReadCurseForgeApiKeySource = {
-    def properties = cfcReadPublishingProperties()
-    if (properties?.getProperty('CF_CORE_API_KEY') != null) {
-        return 'CF_CORE_API_KEY'
-    }
-    if (properties?.getProperty('CF_API_KEY') != null) {
-        return 'CF_API_KEY'
-    }
-    if (properties?.getProperty('CURSEFORGE_API_KEY') != null) {
-        return 'CURSEFORGE_API_KEY'
-    }
-    if (properties?.getProperty('CF_TOKEN') != null) {
-        return 'CF_TOKEN fallback'
-    }
-    return null
-}
-
-ext.cfcReadCurseForgeApiHeaders = {
-    String apiKey = cfcReadCurseForgeApiKey()
-    if (apiKey == null || apiKey.trim().isEmpty()) {
-        return [:]
-    }
-    String trimmedKey = apiKey.trim()
-    if (trimmedKey.startsWith('cfc_pat_')) {
-        return ['Authorization': "Key ${trimmedKey}"]
-    }
-    return ['x-api-key': trimmedKey]
-}
-
-ext.cfcReadCurseForgeModLoaderTypeIds = {
-    Map<String, Integer> loaderTypeIds = [
-            'forge'   : 1,
-            'fabric'  : 4,
-            'quilt'   : 5,
-            'neoforge': 6
-    ]
-    return cfcReadPublishCurseForgeLoaders()
-            .collect { loaderName -> loaderTypeIds[loaderName.toString().trim().toLowerCase(Locale.ROOT)] }
-            .findAll { it != null }
-            .unique()
-}
-
-ext.cfcCurseForgeFileMatchesPublishTarget = { Map file ->
-    String expectedDisplayName = cfcReadPublishDisplayName()
-    String expectedFileName = cfcReadPublishArtifactFile().name
-    def gameVersions = file.gameVersions instanceof Collection ? file.gameVersions.collect { it.toString() } : []
-    return (file.displayName?.toString() == expectedDisplayName || file.fileName?.toString() == expectedFileName)
-            && gameVersions.contains(minecraft_version.toString())
-}
-
 ext.cfcCheckCurseForgePublished = {
     if (cfcReadBooleanProperty('cfc_publish_force', false)) {
         cfcPublishRemoteStatus.curseforgeExists = false
@@ -406,50 +387,8 @@ ext.cfcCheckCurseForgePublished = {
         return true
     }
 
-    if (!cfcPublishCurseForgeRemoteCheckEnabled()) {
-        cfcPublishRemoteStatus.curseforgeExists = false
-        cfcPublishRemoteStatus.curseforgeCheckDisabled = true
-        return false
-    }
-
-    String apiKey = cfcReadCurseForgeApiKey()
-    if (apiKey == null || apiKey.trim().isEmpty()) {
-        cfcPublishRemoteStatus.curseforgeExists = false
-        cfcPublishRemoteStatus.curseforgeRemoteUnknown = true
-        cfcPublishRemoteStatus.curseforgeRemoteCheckError = "missing CurseForge Core API key"
-        return false
-    }
-
-    String baseUrl = "https://api.curseforge.com/v1/mods/${cfcUrlEncode(curseforge_id.toString())}/files"
-    List<Integer> loaderTypeIds = cfcReadCurseForgeModLoaderTypeIds()
-    if (loaderTypeIds.isEmpty()) {
-        throw new GradleException("No CurseForge modLoaderType mapping for ${project.path}: ${cfcReadPublishCurseForgeLoaders()}")
-    }
-
-    List<Map> matches = []
-    try {
-        loaderTypeIds.each { Integer loaderTypeId ->
-            String query = [
-                    "gameVersion=${cfcUrlEncode(minecraft_version.toString())}",
-                    "modLoaderType=${loaderTypeId}",
-                    'pageSize=50'
-            ].join('&')
-            def response = cfcHttpGetJson("${baseUrl}?${query}", cfcReadCurseForgeApiHeaders(), false)
-            def files = response?.data instanceof Collection ? response.data : []
-            files.findAll { file -> file instanceof Map && cfcCurseForgeFileMatchesPublishTarget(file as Map) }
-                    .each { file -> matches.add(file as Map) }
-        }
-    } catch (Throwable error) {
-        cfcPublishRemoteStatus.curseforgeExists = false
-        cfcPublishRemoteStatus.curseforgeRemoteUnknown = true
-        cfcPublishRemoteStatus.curseforgeRemoteCheckError = error.message
-        return false
-    }
-
-    boolean exists = !matches.isEmpty()
-    cfcPublishRemoteStatus.curseforgeExists = exists
-    cfcPublishRemoteStatus.curseforgeMatches = matches
-    return exists
+    cfcPublishRemoteStatus.curseforgeExists = false
+    return false
 }
 
 ext.cfcCheckModrinthPublished = {
@@ -614,34 +553,26 @@ tasks.register('cfcPublishInfo') {
         def properties = cfcReadPublishingProperties()
         if (properties != null) {
             println "CF_TOKEN: ${properties.getProperty('CF_TOKEN') == null ? 'missing' : 'present'}"
-            println "CurseForge Core API key source: ${cfcReadCurseForgeApiKeySource() ?: 'missing'}"
             println "MODRINTH_TOKEN: ${properties.getProperty('MODRINTH_TOKEN') == null ? 'missing' : 'present'}"
         } else {
-            println "api.properties not exist"
+            println "Vault publishing credentials not requested"
         }
     }
 }
 
 tasks.register('checkCurseForgePublishStatus') {
     group = 'Publishing'
-    description = 'Checks CurseForge for an existing file matching this publish target.'
+    description = 'Checks the local CurseForge upload ledger for this target.'
 
     doLast {
-        boolean exists = cfcCheckCurseForgePublished()
+        cfcCheckCurseForgePublished()
         if (cfcPublishRemoteStatus.curseforgeLedgerIgnored) {
             println "CurseForge publish ledger ignored for ${project.path} because -Pcfc_publish_force=true was set."
         } else if (cfcPublishRemoteStatus.curseforgeLedgerMatch) {
             def match = cfcPublishRemoteStatus.curseforgeLedgerMatch
             println "CurseForge local ledger has successful upload for ${project.path}; skipping upload. version=${match.versionId} loader=${match.loader} source=${match.source ?: 'ledger'}"
-        } else if (cfcPublishRemoteStatus.curseforgeCheckDisabled) {
-            println "CurseForge remote publish check disabled for ${project.path}; no successful local ledger entry found, so upload will be attempted."
-        } else if (cfcPublishRemoteStatus.curseforgeRemoteUnknown) {
-            println "CurseForge remote publish check is unavailable for ${project.path}; no successful local ledger entry found, so upload will be attempted. reason=${cfcPublishRemoteStatus.curseforgeRemoteCheckError ?: 'unknown'}"
-        } else if (exists) {
-            def match = (cfcPublishRemoteStatus.curseforgeMatches ?: [[:]])[0]
-            println "CurseForge already has ${project.path} target; skipping upload if requested. id=${match.id ?: 'unknown'} displayName=${match.displayName ?: 'unknown'} fileName=${match.fileName ?: 'unknown'} fileStatus=${match.fileStatus ?: 'unknown'}"
         } else {
-            println "CurseForge does not have ${project.path} target: displayName=${cfcReadPublishDisplayName()} fileName=${cfcReadPublishArtifactFile().name}"
+            println "No CurseForge upload receipt for ${project.path} in the local ledger."
         }
     }
 }
@@ -665,7 +596,7 @@ tasks.register('checkModrinthPublishStatus') {
 
 tasks.register('checkPublishRemoteStatus') {
     group = 'Publishing'
-    description = 'Checks remote publishing platforms for existing targets before upload.'
+    description = 'Checks the CurseForge upload ledger and Modrinth for existing targets.'
     dependsOn 'checkCurseForgePublishStatus'
     dependsOn 'checkModrinthPublishStatus'
 }
@@ -723,7 +654,7 @@ tasks.register('publishCurseForge') {
                     ? (cfcPublishRemoteStatus.curseforgeExists as boolean)
                 : cfcCheckCurseForgePublished()
         if (exists) {
-            println "Skipping CurseForge upload for ${project.path}: successful local ledger or remote target already exists. Use -Pcfc_publish_force=true to upload anyway."
+            println "Skipping CurseForge upload for ${project.path}: successful local ledger receipt exists. Use -Pcfc_publish_force=true to upload anyway."
             return false
         }
         return true
