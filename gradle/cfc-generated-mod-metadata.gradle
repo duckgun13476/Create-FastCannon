@@ -1,0 +1,21 @@
+// Generate loader metadata separately so the IDE only has to copy plain resources.
+ext.cfcGenerateModMetadata = { Map values ->
+    def generate = tasks.register('generateCfcModMetadata', Copy) {
+        inputs.properties(values)
+        from('src/main/templates')
+        into(file("$buildDir/generated/sources/cfcModMetadata"))
+        filteringCharset = 'UTF-8'
+        expand(values)
+    }
+    sourceSets.main.resources.srcDir(generate)
+}
+
+ext.cfcGenerateForgeModMetadata = {
+    def keys = [
+            'mod_version', 'mod_id', 'mod_name', 'mod_authors', 'mod_description',
+            'loader_version_range', 'mod_license', 'forge_version_range', 'minecraft_version_range'
+    ]
+    cfcGenerateModMetadata(keys.findAll { project.hasProperty(it) }.collectEntries {
+        [(it): project.property(it).toString()]
+    })
+}

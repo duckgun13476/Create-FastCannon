@@ -87,12 +87,8 @@ loom {
         }
     }
 }
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand version: project.version, minecraft_version: minecraft_version
-    }
-}
+apply from: rootProject.file('gradle/cfc-generated-mod-metadata.gradle')
+cfcGenerateModMetadata(version: project.version.toString(), minecraft_version: minecraft_version.toString())
 jar {
     manifest.attributes('MixinConfigs': 'createfastschematiccannon.mixins.json')
 }

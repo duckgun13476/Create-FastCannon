@@ -1,10 +1,22 @@
 import java.util.jar.JarFile
 import groovy.json.JsonSlurper
 
+buildscript {
+    repositories {
+        gradlePluginPortal()
+    }
+    dependencies {
+        // Both ModDev versions configure the root IDEA model during IDE sync.
+        // Load IDEA Ext once in the parent classloader so Gradle applies it only once.
+        classpath 'gradle.plugin.org.jetbrains.gradle.plugin.idea-ext:gradle-idea-ext:1.2'
+    }
+}
+
 plugins {
     id 'fabric-loom' version '1.10.5' apply false
 }
 
+apply plugin: org.jetbrains.gradle.ext.IdeaExtPlugin
 apply from: rootProject.file('gradle/cfc-publishing-root.gradle')
 
 subprojects {
@@ -42,6 +54,14 @@ def cfcPublishArtifactTasks = [
         ':fabric-1.20.1-6.0.x': 'remapJar',
         ':neoforge-1.21.1-6.0.x': 'jar'
 ]
+
+def generateCfcIdeMetadata = tasks.register('generateCfcIdeMetadata') {
+    group = 'ide'
+    description = 'Generates loader metadata for all Forge and Fabric IDEA source sets.'
+    dependsOn cfcTargetProjectPaths.findAll { !it.startsWith(':neoforge-') }
+            .collect { "${it}:generateCfcModMetadata" }
+}
+idea.project.settings.taskTriggers.afterSync(generateCfcIdeMetadata)
 
 tasks.register('compileAllVersions') {
     group = 'verification'

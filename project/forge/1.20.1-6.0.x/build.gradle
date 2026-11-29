@@ -250,18 +250,8 @@ dependencies {
     }
 }
 
-processResources {
-    inputs.property 'mod_version', project.version.toString()
-    inputs.property 'minecraft_version', minecraft_version.toString()
-    def buildProps = project.properties.clone()
-
-    // Replaces FML's magic file.jarVersion string with the correct version at build time.
-    buildProps.put('file', [jarVersion: project.version])
-
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
-        expand buildProps
-    }
-}
+apply from: rootProject.file('gradle/cfc-generated-mod-metadata.gradle')
+cfcGenerateForgeModMetadata()
 
 compileJava {
     options.compilerArgs = ['-Xdiags:verbose']

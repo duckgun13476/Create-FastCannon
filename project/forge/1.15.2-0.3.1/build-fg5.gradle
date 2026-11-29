@@ -67,12 +67,8 @@ dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
 }
 
-processResources {
-    inputs.property 'mod_version', project.version.toString()
-    filesMatching('META-INF/mods.toml') {
-        expand mod_version: project.version.toString()
-    }
-}
+apply from: new File(cfcRoot, 'gradle/cfc-generated-mod-metadata.gradle')
+cfcGenerateForgeModMetadata()
 tasks.matching { it.name in ['runClient', 'runServer'] }.all {
     dependsOn processResources
 }

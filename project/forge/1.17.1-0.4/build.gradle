@@ -81,13 +81,8 @@ dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.4:processor'
 }
 
-processResources {
-    inputs.property 'mod_version', project.version.toString()
-    inputs.property 'minecraft_version', minecraft_version.toString()
-    def buildProps = project.properties.clone()
-    buildProps.put('file', [jarVersion: project.version])
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) { expand buildProps }
-}
+apply from: rootProject.file('gradle/cfc-generated-mod-metadata.gradle')
+cfcGenerateForgeModMetadata()
 
 tasks.matching { it.name == 'runClient' }.configureEach {
     dependsOn tasks.named('processResources')

@@ -104,12 +104,8 @@ tasks.matching { it.name in ['runClient', 'runServer', 'prepareRunClient', 'prep
 }
 compileJava.options.encoding = 'UTF-8'
 
-processResources {
-    inputs.property 'mod_version', project.version.toString()
-    filesMatching('META-INF/mods.toml') {
-        expand mod_version: project.version.toString()
-    }
-}
+apply from: rootProject.file('gradle/cfc-generated-mod-metadata.gradle')
+cfcGenerateForgeModMetadata()
 tasks.matching { it.name in ['runClient', 'runServer'] }.all {
     dependsOn processResources
 }
