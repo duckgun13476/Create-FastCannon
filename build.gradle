@@ -7,6 +7,12 @@ plugins {
 
 apply from: rootProject.file('gradle/cfc-publishing-root.gradle')
 
+subprojects {
+    plugins.withId('java') {
+        sourceSets.main.java.srcDir rootProject.file('shared/config/src/main/java')
+    }
+}
+
 def cfcTargetProjectPaths = [
         ':forge-1.14.4-0.2.3',
         ':forge-1.15.2-0.3.1',

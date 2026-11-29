@@ -7,14 +7,12 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 // An example config class. This is not required, but it's a good idea to have one to keep your config organized.
 // Demonstrates how to use Forge's config APIs
 @Mod.EventBusSubscriber(modid = Createfastschematiccannon.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
-public class Config {
+public class Config extends CfcRuntimeConfig {
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
 
     private static final ForgeConfigSpec.BooleanValue ENABLE_CFC = BUILDER
@@ -90,14 +88,6 @@ public class Config {
 
     static final ForgeConfigSpec SPEC = BUILDER.build();
 
-    public static boolean enable_CFC;
-    public static int lazyTick;
-    public static int SchematicSpeedupPerTick;
-    public static volatile boolean enableCannonTickProtection = true;
-    public static int maxCannonWorkMillisPerTick;
-    public static Set<String> blocks_unbreak; // 定义为 Set<String>
-    public static boolean enable_debug;
-    public static boolean enable_gunpowder_blocks_compat;
 
 
     private static boolean validateItemName(final Object obj) {
@@ -117,14 +107,13 @@ public class Config {
 
     }
 
-    private static void LoadPara() {
-        enable_CFC = ENABLE_CFC.get();
-        SchematicSpeedupPerTick = SCHEMATIC_SPEED_UP_PER_TICK.get();
-        maxCannonWorkMillisPerTick = MAX_TICK_WORK_MILLIS.get();
-        enableCannonTickProtection = TICK_PROTECTION.get();
-        lazyTick = LAZY_TICK.get();
-        blocks_unbreak = new HashSet<>(BLACKS_STRING.get());
-        enable_debug = DEBUG.get();
-        enable_gunpowder_blocks_compat = ALLOW_GUNPOWDER_BLOCK.get();
+    private static synchronized void LoadPara() {
+        applySettings(ENABLE_CFC.get(), SCHEMATIC_SPEED_UP_PER_TICK.get(), MAX_TICK_WORK_MILLIS.get(),
+                TICK_PROTECTION.get(), LAZY_TICK.get(), BLACKS_STRING.get(), DEBUG.get(), ALLOW_GUNPOWDER_BLOCK.get());
+    }
+
+    static boolean isValidSetting(String key, Object value) {
+        ForgeConfigSpec.ValueSpec setting = SPEC.getSpec().get(key);
+        return setting != null && setting.test(value);
     }
 }

@@ -2,6 +2,8 @@ package com.Pink_Cats.createfastschematiccannon;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import java.io.StringReader;
 import java.lang.reflect.Method;
@@ -94,9 +96,42 @@ public final class FabricConfigRegression {
                 && Config.enableCannonTickProtection
                 && Config.lazyTick == 5 && Config.enable_debug && !Config.enable_gunpowder_blocks_compat
                 && Config.blocks_unbreak.equals(java.util.Set.of("create:blaze_burner")), "fresh install defaults");
-        System.out.println("PASS Fabric migration, TOML authority, defaults, invalid input, round trip and reload application: " + root);
+
+        CommandDispatcher<Boolean> dispatcher = new CommandDispatcher<>();
+        List<String> feedback = new java.util.ArrayList<>();
+        CfcReloadCommand.register(dispatcher, Boolean::booleanValue, root, Config::isValidSetting,
+                (source, message) -> feedback.add(message));
+        Files.writeString(toml, migrated);
+        expectFailure(dispatcher, false, "unknown command");
+        require(Config.SchematicSpeedupPerTick == 20 && feedback.isEmpty(), "non-operator cannot apply the file");
+        require(dispatcher.execute("cfc reload", true) == 1 && feedback.size() == 1, "operator reload succeeds");
+        require(!Config.enable_CFC && Config.SchematicSpeedupPerTick == 321 && Config.maxCannonWorkMillisPerTick == 17
+                && Config.lazyTick == 9 && !Config.enable_debug && Config.enable_gunpowder_blocks_compat
+                && Config.blocks_unbreak.size() == 2 && !Config.enableCannonTickProtection, "command applies all eight settings");
+        require(migrated.equals(Files.readString(toml)), "successful command is read-only");
+        for (String broken : List.of(migrated.replace("321", "401"), migrated.replace("321", "["))) {
+            Files.writeString(toml, broken);
+            expectFailure(dispatcher, true, broken.contains("401") ? "SpeedupPerTick" : "valid TOML");
+            require(!Config.enable_CFC && Config.SchematicSpeedupPerTick == 321 && feedback.size() == 1,
+                    "failed reload preserves effective state");
+            require(broken.equals(Files.readString(toml)), "failed command is read-only");
+        }
+        require(Config.SPEC.isCorrect(defaults), "command did not detach or mutate the loader spec");
+        apply.invoke(null);
+        require(Config.SchematicSpeedupPerTick == 20 && Config.enableCannonTickProtection,
+                "the existing loader application path continues to work");
+        System.out.println("PASS Fabric migration, TOML authority, and manual/loader reload: " + root);
     }
 
     private static CommentedConfig parse(String text) { return new TomlParser().parse(new StringReader(text)); }
     private static void require(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+    private static void expectFailure(CommandDispatcher<Boolean> dispatcher, boolean operator, String reason) throws Exception {
+        try {
+            dispatcher.execute("cfc reload", operator);
+            throw new AssertionError("Unexpected successful reload");
+        } catch (CommandSyntaxException exception) {
+            require(exception.getMessage().toLowerCase(java.util.Locale.ROOT).contains(reason.toLowerCase(java.util.Locale.ROOT)),
+                    "Unexpected rejection: " + exception.getMessage());
+        }
+    }
 }

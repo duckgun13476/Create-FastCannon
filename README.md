@@ -17,7 +17,9 @@ Fabric uses `config/createfastschematiccannon-common.toml`, with live reload thr
 
 `EnableCannonTickProtection` defaults to `true` on all loaders. Set it to `false` to disable both the per-cannon work budget and slow-server-tick backoff while keeping acceleration, missing-material and fuel checks, and material conservation intact. The default budget is 20 ms per cannon, checked between complete virtual ticks. Disabling protection can make server ticks longer.
 
-Live file reload follows Forge Config API Port/NightConfig's file-modification watcher. Editors that replace a file atomically can miss that event; save in place (or restart) if changes are not picked up. This does not change which file is authoritative.
+### Reloading CFC on a running server
+
+After saving the server's `config/createfastschematiccannon-common.toml`, run `/cfc reload` as an operator (permission level 2) or enter `cfc reload` in the server console. This reloads only CFC on Forge, NeoForge and Fabric, including when the file watcher misses an atomic save. It does not restart the server, reload datapacks, or write the configuration file. A failed command leaves the active CFC settings unchanged; fix the reported setting or TOML syntax and retry.
 
 The Fabric TOML/reload integration and mod-icon hookup were adapted from the port contributed by [zjh252177 in issue #1](https://github.com/duckgun13476/Create-FastCannon/issues/1). The icon itself is the existing project artwork. The current cannon acceleration, conservation protections and adaptive soft budget are retained; the contributor's older cannon loop and local-only build scripts were not imported.
 

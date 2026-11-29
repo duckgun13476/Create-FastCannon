@@ -5,24 +5,15 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Fabric TOML/reload integration inspired by zjh252177's contribution:
  * https://github.com/duckgun13476/Create-FastCannon/issues/1
  * Migrate legacy properties before registration.
  */
-public final class Config {
+public final class Config extends CfcRuntimeConfig {
     private Config() {}
 
-    public static volatile boolean enable_CFC = true;
-    public static volatile int lazyTick = 5;
-    public static volatile int SchematicSpeedupPerTick = 20;
-    public static volatile int maxCannonWorkMillisPerTick = 20;
-    public static volatile boolean enableCannonTickProtection = true;
-    public static volatile Set<String> blocks_unbreak = Set.of("create:blaze_burner");
-    public static volatile boolean enable_debug = true;
-    public static volatile boolean enable_gunpowder_blocks_compat = false;
 
     private static final ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
     private static final ForgeConfigSpec.BooleanValue ENABLE = BUILDER
@@ -58,23 +49,13 @@ public final class Config {
         FabricConfigPlatform.register(SPEC, Config::apply);
     }
 
-    private static void apply() {
-        // Read/validate the complete new configuration before publishing any setting.
-        boolean enable = ENABLE.get();
-        int speed = SPEED.get();
-        int budget = BUDGET.get();
-        boolean tickProtection = TICK_PROTECTION.get();
-        int lazy = LAZY.get();
-        Set<String> protectedBlocks = Set.copyOf(PROTECTED.get());
-        boolean debug = DEBUG.get();
-        boolean gunpowder = GUNPOWDER.get();
-        enable_CFC = enable;
-        SchematicSpeedupPerTick = speed;
-        maxCannonWorkMillisPerTick = budget;
-        enableCannonTickProtection = tickProtection;
-        lazyTick = lazy;
-        blocks_unbreak = protectedBlocks;
-        enable_debug = debug;
-        enable_gunpowder_blocks_compat = gunpowder;
+    private static synchronized void apply() {
+        applySettings(ENABLE.get(), SPEED.get(), BUDGET.get(), TICK_PROTECTION.get(), LAZY.get(),
+                PROTECTED.get(), DEBUG.get(), GUNPOWDER.get());
+    }
+
+    static boolean isValidSetting(String key, Object value) {
+        ForgeConfigSpec.ValueSpec setting = SPEC.getSpec().get(key);
+        return setting != null && setting.test(value);
     }
 }

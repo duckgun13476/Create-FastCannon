@@ -1,5 +1,10 @@
 package com.Pink_Cats.createfastschematiccannon;
 
+import net.minecraft.network.chat.Component;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -30,4 +35,10 @@ public class Createfastschematiccannon {
 
     }
 
+    @SubscribeEvent
+    public void registerCommands(RegisterCommandsEvent event) {
+        CfcReloadCommand.register(event.getDispatcher(), source -> source.hasPermission(2),
+                FMLPaths.CONFIGDIR.get(), Config::isValidSetting,
+                (source, message) -> source.sendSuccess(() -> Component.literal(message), false));
+    }
 }

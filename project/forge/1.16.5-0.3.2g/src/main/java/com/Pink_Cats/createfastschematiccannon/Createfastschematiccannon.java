@@ -1,5 +1,10 @@
 package com.Pink_Cats.createfastschematiccannon;
 
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -18,5 +23,11 @@ public class Createfastschematiccannon {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         MinecraftForge.EVENT_BUS.register(this);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+    }
+    @SubscribeEvent
+    public void registerCommands(RegisterCommandsEvent event) {
+        CfcReloadCommand.register(event.getDispatcher(), source -> source.hasPermissionLevel(2),
+                FMLPaths.CONFIGDIR.get(), Config::isValidSetting,
+                (source, message) -> source.sendFeedback(new StringTextComponent(message), false));
     }
 }

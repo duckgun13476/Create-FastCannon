@@ -6,6 +6,7 @@
 5. Apply Fabric configuration loading and reload events through version-specific Forge Config API Port adapters. File reload follows the upstream modification watcher; atomic file replacement may require an in-place save or restart.
 6. Include the existing project icon in all three Fabric artifacts and validate the declared image during artifact verification. Cannon acceleration and material-conservation logic remain unchanged.
 7. Add the default-on `EnableCannonTickProtection` option to disable the cannon work budget and slow-server-tick backoff independently of acceleration and material-conservation safeguards.
+8. Add the operator command `/cfc reload` to apply edits to the CFC TOML without restarting. Invalid settings are rejected without applying any of the edits.
 
 Thanks to [zjh252177](https://github.com/zjh252177) for the Fabric TOML/reload and icon integration reference contributed in [issue #1](https://github.com/duckgun13476/Create-FastCannon/issues/1).
 
